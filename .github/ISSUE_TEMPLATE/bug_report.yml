@@ -1,0 +1,42 @@
+name: Bug Report
+description: Report a bug in BentoEnv Desktop Manager or Browser Database Client
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Component / Area
+      options:
+        - Desktop Environment Manager (Electron)
+        - Module Download / Version Switcher
+        - Port Conflict / Service Startup
+        - Browser Database Client (SQL / Schema / Data)
+        - Gemini AI Agent
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating System & Architecture
+      placeholder: "e.g. Windows 11 24H2 x64"
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: Stack Module & Version (if applicable)
+      placeholder: "e.g. MySQL 8.4.13.1, PHP 8.4.28, Apache 2.4.71"
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and steps to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or process logs
+      description: Paste any error banner or log output from ~/.bentoenv/logs/ (remove any passwords or API keys!).
+      render: text

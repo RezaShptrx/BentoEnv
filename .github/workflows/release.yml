@@ -1,0 +1,44 @@
+name: Release Windows Executable
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Refresh package manifest
+        run: |
+          pnpm --filter @simpledb/core build
+          pnpm --filter @simpledb/env-manager build
+          node scripts/update-manifest.mjs
+      - name: Build & Verify
+        run: |
+          pnpm build
+          pnpm typecheck
+          pnpm test
+      - name: Package Windows Installer & Portable .exe
+        run: pnpm desktop:dist
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            apps/desktop/release/BentoEnv Setup *.exe
+            apps/desktop/release/BentoEnv *.exe
+            apps/desktop/release/*.blockmap
+          generate_release_notes: true
