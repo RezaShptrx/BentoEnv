@@ -1,0 +1,19 @@
+{
+  "name": "bentoenv",
+  "version": "0.1.0",
+  "description": "Local environment & stack manager (Electron desktop) paired with a browser-based SQL database client and AI assistant.",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel --filter @simpledb/server --filter @simpledb/web dev",
+    "desktop": "pnpm --filter @bentoenv/desktop dev",
+    "desktop:dist": "pnpm build && pnpm --filter @bentoenv/desktop dist",
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}

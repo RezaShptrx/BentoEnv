@@ -1,0 +1,1003 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-29T13:14:40.650Z",
+  "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 7 module BentoEnv.",
+  "modules": [
+    {
+      "id": "mysql",
+      "name": "MySQL",
+      "category": "database",
+      "description": "Database relasional populer untuk aplikasi web dan produksi.",
+      "defaultPort": 3306,
+      "isServiceDaemon": true,
+      "cliBinaries": [
+        "mysql",
+        "mysqldump"
+      ],
+      "versions": [
+        {
+          "version": "26.10.0.1",
+          "majorMinor": "26.10",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-26.10/mysql-26.10.0.1-winx64.zip",
+          "md5": "06a466692c2472bf5d59c943f19f0c61",
+          "sizeBytes": 384547931,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "26.10.0",
+          "majorMinor": "26.10",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-26.10/mysql-26.10.0-winx64.zip",
+          "sizeBytes": 384367870,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "26.7.0",
+          "majorMinor": "26.7",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-26.7/mysql-26.7.0-winx64.zip",
+          "md5": "225a7586d6a24c308b78d726a70841c6",
+          "sizeBytes": 346094875,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "9.7.4.1",
+          "majorMinor": "9.7",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-9.7/mysql-9.7.4.1-winx64.zip",
+          "md5": "a00c88c6c714867dcfaa2733d1ef2c5d",
+          "sizeBytes": 344069278,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "9.7.4",
+          "majorMinor": "9.7",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-9.7/mysql-9.7.4-winx64.zip",
+          "sizeBytes": 344052123,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "9.6.0",
+          "majorMinor": "9.6",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-9.6/mysql-9.6.0-winx64.zip",
+          "sizeBytes": 304538543,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "9.5.0",
+          "majorMinor": "9.5",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-9.5/mysql-9.5.0-winx64.zip",
+          "sizeBytes": 302773068,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "9.4.0",
+          "majorMinor": "9.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-9.4/mysql-9.4.0-winx64.zip",
+          "sizeBytes": 305258984,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "9.3.0",
+          "majorMinor": "9.3",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-9.3/mysql-9.3.0-winx64.zip",
+          "sizeBytes": 305107169,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "9.2.0",
+          "majorMinor": "9.2",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-9.2/mysql-9.2.0-winx64.zip",
+          "sizeBytes": 304204441,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "9.1.0",
+          "majorMinor": "9.1",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-9.1/mysql-9.1.0-winx64.zip",
+          "sizeBytes": 302389516,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "9.0.1",
+          "majorMinor": "9.0",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-9.0/mysql-9.0.1-winx64.zip",
+          "sizeBytes": 299234472,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "8.4.13.1",
+          "majorMinor": "8.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13.1-winx64.zip",
+          "md5": "d05e97a33b1bb0f49d88f09447bc3f9c",
+          "sizeBytes": 281355352,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "8.4.13",
+          "majorMinor": "8.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13-winx64.zip",
+          "sizeBytes": 281154912,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "8.4.11",
+          "majorMinor": "8.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.11-winx64.zip",
+          "sizeBytes": 281191914,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "8.4.10",
+          "majorMinor": "8.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.10-winx64.zip",
+          "sizeBytes": 280672277,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "8.0.46",
+          "majorMinor": "8.0",
+          "platform": "win-x64",
+          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-8.0/mysql-8.0.46-winx64.zip",
+          "md5": "003f527d5df61b663ff191038cd676bd",
+          "sizeBytes": 248009349,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "5.7.44",
+          "majorMinor": "5.7",
+          "platform": "win-x64",
+          "downloadUrl": "https://dev.mysql.com/get/mysql-5.7.44-winx64.zip",
+          "md5": "7452012c6c03c05ccda60b0c01626204",
+          "archiveType": "zip"
+        }
+      ]
+    },
+    {
+      "id": "mariadb",
+      "name": "MariaDB",
+      "category": "database",
+      "description": "Fork open-source MySQL yang cepat dan kompatibel penuh.",
+      "defaultPort": 3306,
+      "isServiceDaemon": true,
+      "cliBinaries": [
+        "mariadb",
+        "mariadb-dump",
+        "mysql"
+      ],
+      "versions": [
+        {
+          "version": "13.2.1",
+          "majorMinor": "13.2",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/13.2.1/mariadb-13.2.1-winx64.zip",
+          "sha256": "9848afd179d22a6c85a17e016da154862392cec34a7833c7380cc7f4e8c65ba6",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2026-11-23"
+        },
+        {
+          "version": "13.1.2",
+          "majorMinor": "13.1",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/13.1.2/mariadb-13.1.2-winx64.zip",
+          "sha256": "199c17101936a5802731b3268e36a57c479c0c6eef0c85494a53c8668047ff90",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2026-11-23"
+        },
+        {
+          "version": "13.1.1",
+          "majorMinor": "13.1",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/13.1.1/mariadb-13.1.1-winx64.zip",
+          "sha256": "a77ed92e6d7d8fee5768d2483b32113d5ca5cdc4b0c6addfc154622066ef40e4",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2026-09-15"
+        },
+        {
+          "version": "12.3.4",
+          "majorMinor": "12.3",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/12.3.4/mariadb-12.3.4-winx64.zip",
+          "sha256": "178020ae8ff7d0caf77b5a3ad7e33e574e13001352d31b02503f97224e4b1f77",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2026-11-16"
+        },
+        {
+          "version": "12.3.3",
+          "majorMinor": "12.3",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/12.3.3/mariadb-12.3.3-winx64.zip",
+          "sha256": "4b5706b47148b47c8f36963c8352d1ddee37a1287b4690428f631a74b09b85a0",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2026-08-22"
+        },
+        {
+          "version": "12.3.2",
+          "majorMinor": "12.3",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/12.3.2/mariadb-12.3.2-winx64.zip",
+          "sha256": "67347c129eb9c5923d002ea34fbfa27c60eb95d36dd73b85af2651cdeceecac5",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2026-05-29"
+        },
+        {
+          "version": "11.8.10",
+          "majorMinor": "11.8",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/11.8.10/mariadb-11.8.10-winx64.zip",
+          "sha256": "05d04b46763ea3dc9111bfc82dc061e0a158c682a73d31ba34b13f2653c88d17",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2026-11-16"
+        },
+        {
+          "version": "11.8.9",
+          "majorMinor": "11.8",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/11.8.9/mariadb-11.8.9-winx64.zip",
+          "sha256": "830c46727d9278eae212ae3eca44eeb9e71b2a68704e95f344a64fba7b1963f5",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2026-08-22"
+        },
+        {
+          "version": "11.8.8",
+          "majorMinor": "11.8",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/11.8.8/mariadb-11.8.8-winx64.zip",
+          "sha256": "20871a79964e1819ddaad9247b676b9d08c958c345e5e3d4748242b2b2965ff1",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2026-05-29"
+        },
+        {
+          "version": "11.4.14",
+          "majorMinor": "11.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/11.4.14/mariadb-11.4.14-winx64.zip",
+          "sha256": "9d9b410eb7b65f6616f29d933d76ee90cf7af4ba179a2d437e0f09f5bf6650df",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-11-16"
+        },
+        {
+          "version": "11.4.13",
+          "majorMinor": "11.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/11.4.13/mariadb-11.4.13-winx64.zip",
+          "sha256": "d62986d433eeebfde218560b276103831604a61e929e87f1a17f5aebd80257e2",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-08-22"
+        },
+        {
+          "version": "11.4.12",
+          "majorMinor": "11.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/11.4.12/mariadb-11.4.12-winx64.zip",
+          "sha256": "4db7f8003d4a64ac8042b771c6d34ed04c7ffae8cf52775275b72f2bd4dd17a9",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-05-29"
+        },
+        {
+          "version": "10.11.20",
+          "majorMinor": "10.11",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/10.11.20/mariadb-10.11.20-winx64.zip",
+          "sha256": "aad30008fd9ce30c12366edc6414920d8596e69d7db94de50c63642a6e2982c3",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-11-16"
+        },
+        {
+          "version": "10.11.19",
+          "majorMinor": "10.11",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/10.11.19/mariadb-10.11.19-winx64.zip",
+          "sha256": "398ea30e5036010bbebe01d2b1804280424dcc2626e36d8e95155c04d25a0490",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-08-22"
+        },
+        {
+          "version": "10.11.18",
+          "majorMinor": "10.11",
+          "platform": "win-x64",
+          "downloadUrl": "https://downloads.mariadb.org/rest-api/mariadb/10.11.18/mariadb-10.11.18-winx64.zip",
+          "sha256": "1e36bb0834718e56fd53e150978b55429e5da921a97c07c16b41086c0c61099c",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-05-28"
+        }
+      ]
+    },
+    {
+      "id": "postgres",
+      "name": "PostgreSQL",
+      "category": "database",
+      "description": "Database relasional enterprise dengan fitur JSONB dan SQL lengkap.",
+      "defaultPort": 5432,
+      "isServiceDaemon": true,
+      "cliBinaries": [
+        "psql",
+        "pg_dump"
+      ],
+      "versions": [
+        {
+          "version": "19.0-2",
+          "majorMinor": "19.0",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-19.0-2-windows-x64-binaries.zip",
+          "sha256": "a8f9cf38f72c403f31bf3ef9db0c441924fae0cada0d61850afa590d5eca55a1",
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "19.0-1",
+          "majorMinor": "19.0",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-19.0-1-windows-x64-binaries.zip",
+          "sha256": "bc397f1e58f018e364262074c2e9d960f6169e7436892dbe6e73313d1bb201ff",
+          "archiveType": "zip"
+        },
+        {
+          "version": "18.7-1",
+          "majorMinor": "18.7",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-18.7-1-windows-x64-binaries.zip",
+          "sha256": "ead0bbc27fb678fa24dcf86b738981323042abd073c744103bf7f3aed23f9a33",
+          "archiveType": "zip"
+        },
+        {
+          "version": "18.6-5",
+          "majorMinor": "18.6",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-18.6-5-windows-x64-binaries.zip",
+          "sha256": "e2246ba91d22345bc3d017586c09ede52d9df180b1eeb480f050445f1cad84e2",
+          "archiveType": "zip"
+        },
+        {
+          "version": "18.6-4",
+          "majorMinor": "18.6",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-18.6-4-windows-x64-binaries.zip",
+          "sha256": "1df55002afe95b945d934c078b13e82c1603fa546731e511d068aa983b4ead28",
+          "archiveType": "zip"
+        },
+        {
+          "version": "18.6-3",
+          "majorMinor": "18.6",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-18.6-3-windows-x64-binaries.zip",
+          "sha256": "59f8ce701c63c2ed623c665a5e51b3ef6f2e37ccf837b68ffeed0742d0ae6abd",
+          "archiveType": "zip"
+        },
+        {
+          "version": "17.12",
+          "majorMinor": "17.12",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-17.12-1-windows-x64-binaries.zip",
+          "sha256": "a2cd8a774389347b70be7748ac4a37ef43cb6ee539c5fc3e85ae264b15e4a04c",
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "16.16",
+          "majorMinor": "16.16",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-16.16-1-windows-x64-binaries.zip",
+          "sha256": "5c0d06f3d26a929ecb36dd931409f1e51a4181355794a259b90aae8bffc57a9f",
+          "archiveType": "zip"
+        },
+        {
+          "version": "15.20",
+          "majorMinor": "15.20",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-15.20-1-windows-x64-binaries.zip",
+          "sha256": "6fbe06a1c3d63494baa7a76ad6426968fa5b6cfdd37fbfd5c2febd3be748eb09",
+          "archiveType": "zip"
+        },
+        {
+          "version": "14.25",
+          "majorMinor": "14.25",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-14.25-1-windows-x64-binaries.zip",
+          "sha256": "f48930bc4de670c8b75be546a1dafd9062ef54807bb81731c75d41acdbdb936d",
+          "archiveType": "zip"
+        },
+        {
+          "version": "13.23",
+          "majorMinor": "13.23",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-13.23-1-windows-x64-binaries.zip",
+          "sha256": "b669f3e67ae20ea25d79b708e63e9237140775daceff092fc58a73206f63c3a7",
+          "archiveType": "zip"
+        },
+        {
+          "version": "12.22",
+          "majorMinor": "12.22",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-12.22-1-windows-x64-binaries.zip",
+          "sha256": "591baffd8b93e0b1db34bf5a037fab2056d7dd497653b35f24a78f5bc435a5c7",
+          "archiveType": "zip"
+        }
+      ]
+    },
+    {
+      "id": "nodejs",
+      "name": "Node.js",
+      "category": "runtime",
+      "description": "Runtime JavaScript untuk backend API, Vite, Next.js, dan tooling.",
+      "defaultPort": null,
+      "isServiceDaemon": false,
+      "cliBinaries": [
+        "node",
+        "npm",
+        "npx"
+      ],
+      "versions": [
+        {
+          "version": "26.13.1",
+          "majorMinor": "26.13",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v26.13.1/node-v26.13.1-win-x64.zip",
+          "sha256": "e2edda75bfb089654705cf65a13b58933bfd5f57148e8ebda916f58a2474f1f7",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-11-10"
+        },
+        {
+          "version": "26.13.0",
+          "majorMinor": "26.13",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v26.13.0/node-v26.13.0-win-x64.zip",
+          "sha256": "dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-10-28"
+        },
+        {
+          "version": "25.9.0",
+          "majorMinor": "25.9",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v25.9.0/node-v25.9.0-win-x64.zip",
+          "sha256": "929552b8305effac843ba7b4270c437aefb702fc3fbd73fcd1bffd35d4ac284e",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2026-03-31"
+        },
+        {
+          "version": "25.8.2",
+          "majorMinor": "25.8",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v25.8.2/node-v25.8.2-win-x64.zip",
+          "sha256": "51815d5b0256b947d27d614de04060fcfdbdb830d2c86e63e6f33dbf7964cca7",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2026-03-24"
+        },
+        {
+          "version": "24.22.3",
+          "majorMinor": "24.22",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip",
+          "sha256": "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-11-10"
+        },
+        {
+          "version": "24.22.2",
+          "majorMinor": "24.22",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v24.22.2/node-v24.22.2-win-x64.zip",
+          "sha256": "ca1bff5d8ead13c9f2ea404a176db46bd430704d5b5113734049fa365e7799e2",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-10-27"
+        },
+        {
+          "version": "23.11.1",
+          "majorMinor": "23.11",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v23.11.1/node-v23.11.1-win-x64.zip",
+          "sha256": "d22640060e1911efaede4ecc5820f94b613bc196868289cd34f56d46e4709b71",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2025-05-14"
+        },
+        {
+          "version": "23.11.0",
+          "majorMinor": "23.11",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v23.11.0/node-v23.11.0-win-x64.zip",
+          "sha256": "42749f1e4583907ab92bac4b4bdb031201a0b3f7b028ea6b6e0d5bb40e433ae9",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2025-04-01"
+        },
+        {
+          "version": "22.23.5",
+          "majorMinor": "22.23",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v22.23.5/node-v22.23.5-win-x64.zip",
+          "sha256": "4a191082e9706866830379d577d2cc8a50c776fcd9436a8d061b063ed0d9a0e3",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-11-11"
+        },
+        {
+          "version": "22.23.4",
+          "majorMinor": "22.23",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v22.23.4/node-v22.23.4-win-x64.zip",
+          "sha256": "cbc74b5e0982c9dbb41525fd8fb5dcd32fbee237863f7829072f4639a1ce5f20",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-10-20"
+        },
+        {
+          "version": "21.7.3",
+          "majorMinor": "21.7",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v21.7.3/node-v21.7.3-win-x64.zip",
+          "sha256": "d2314f496782b53ad2fe5fa82fca6ff7f39f07fe59dd007116404ad92179c78e",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2024-04-10"
+        },
+        {
+          "version": "21.7.2",
+          "majorMinor": "21.7",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v21.7.2/node-v21.7.2-win-x64.zip",
+          "sha256": "99102e5964c6cd3c3ba5562243dbfda8e1f265e7fff2489aa1d806074893d88a",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2024-04-03"
+        },
+        {
+          "version": "20.20.2",
+          "majorMinor": "20.20",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v20.20.2/node-v20.20.2-win-x64.zip",
+          "sha256": "dc3700fdd57a63eedb8fd7e3c7baaa32e6a740a1b904167ff4204bc68ed8bf77",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-03-24"
+        },
+        {
+          "version": "20.20.1",
+          "majorMinor": "20.20",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v20.20.1/node-v20.20.1-win-x64.zip",
+          "sha256": "499e886ed617abb37d5e3a2b87a3f737e3c673b146361fb5ee70d08d7fdf6d2b",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-03-04"
+        },
+        {
+          "version": "19.9.0",
+          "majorMinor": "19.9",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v19.9.0/node-v19.9.0-win-x64.zip",
+          "sha256": "589f7880af8de21ee371de8c06a85b5e996d049bf499fbac1245fb10b441e504",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2023-04-10"
+        },
+        {
+          "version": "18.20.8",
+          "majorMinor": "18.20",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v18.20.8/node-v18.20.8-win-x64.zip",
+          "sha256": "1a1e40260a6facba83636e4cd0ba01eb5bd1386896824b36645afba44857384a",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2025-03-27"
+        },
+        {
+          "version": "17.9.1",
+          "majorMinor": "17.9",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v17.9.1/node-v17.9.1-win-x64.zip",
+          "sha256": "cd00754f7e976f767d5ee3eb459103cdf91152d8e8024228fd790b94ddaac278",
+          "archiveType": "zip",
+          "isLts": false,
+          "releasedAt": "2022-06-01"
+        },
+        {
+          "version": "16.20.2",
+          "majorMinor": "16.20",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v16.20.2/node-v16.20.2-win-x64.zip",
+          "sha256": "f8bb35f6c08dc7bf14ac753509c06ed1a7ebf5b390cd3fbdc8f8c1aedd020ec3",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2023-08-08"
+        }
+      ]
+    },
+    {
+      "id": "php",
+      "name": "PHP (FastCGI)",
+      "category": "runtime",
+      "description": "Runtime PHP dengan php-cgi untuk Nginx/Apache dan CLI Composer.",
+      "defaultPort": 9000,
+      "isServiceDaemon": true,
+      "cliBinaries": [
+        "php"
+      ],
+      "versions": [
+        {
+          "version": "8.6.0",
+          "majorMinor": "8.6",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.6.0-nts-Win32-vs18-x64.zip",
+          "sizeBytes": 39660643,
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.5.13",
+          "majorMinor": "8.5",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.5.13-nts-Win32-vs17-x64.zip",
+          "sha256": "4ae6c72bc0ca4f6b8f3e9b107874bae0135699f3aabe6c26a1f6103d040eea97",
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.5.12",
+          "majorMinor": "8.5",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.5.12-nts-Win32-vs17-x64.zip",
+          "sizeBytes": 36306925,
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.4.28",
+          "majorMinor": "8.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.4.28-nts-Win32-vs17-x64.zip",
+          "sha256": "c1f9280588b7b6ad7b518969022f0b0175f106fab9d0639ad0e4ce7cd47ac1ed",
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.4.27",
+          "majorMinor": "8.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.4.27-nts-Win32-vs17-x64.zip",
+          "sizeBytes": 35290559,
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.3.37",
+          "majorMinor": "8.3",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.3.37-nts-Win32-vs16-x64.zip",
+          "sha256": "38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6",
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.3.36",
+          "majorMinor": "8.3",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.3.36-nts-Win32-vs16-x64.zip",
+          "sizeBytes": 34101685,
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.2.36",
+          "majorMinor": "8.2",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.2.36-nts-Win32-vs16-x64.zip",
+          "sha256": "0b541b7e9db3c55b9324f3f1f30f084a340657d1b57ca4f7a3acaca6b2e8a799",
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.2.35",
+          "majorMinor": "8.2",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.2.35-nts-Win32-vs16-x64.zip",
+          "sizeBytes": 33702163,
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.1.34",
+          "majorMinor": "8.1",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.1.34-nts-Win32-vs16-x64.zip",
+          "sha256": "9cfe246cb144076c16f5913a3ef88a474c3dd7e60f0f0c8bb95faf68674016cc",
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.1.33",
+          "majorMinor": "8.1",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.1.33-nts-Win32-vs16-x64.zip",
+          "sizeBytes": 30777871,
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.0.30",
+          "majorMinor": "8.0",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.0.30-nts-Win32-vs16-x64.zip",
+          "sha256": "dfb70498ffa2c617f2f655a155564697e3c9cca41709938fd1a5997d1d5b0785",
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.0.29",
+          "majorMinor": "8.0",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.0.29-nts-Win32-vs16-x64.zip",
+          "sizeBytes": 26765573,
+          "archiveType": "zip"
+        },
+        {
+          "version": "7.4.33",
+          "majorMinor": "7.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/php-7.4.33-nts-Win32-vc15-x64.zip",
+          "sha256": "14ae3250d4447c8ccfc4c45a70d90adfbcd61e728d85f0be56a7ddf8f9c8aace",
+          "archiveType": "zip"
+        },
+        {
+          "version": "7.3.33",
+          "majorMinor": "7.3",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-7.3.33-nts-Win32-VC15-x64.zip",
+          "sizeBytes": 25625477,
+          "archiveType": "zip"
+        },
+        {
+          "version": "7.2.34",
+          "majorMinor": "7.2",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-7.2.34-nts-Win32-VC15-x64.zip",
+          "sizeBytes": 26121534,
+          "archiveType": "zip"
+        }
+      ]
+    },
+    {
+      "id": "nginx",
+      "name": "Nginx",
+      "category": "webserver",
+      "description": "Web server & reverse proxy cepat untuk PHP FastCGI dan Node.js.",
+      "defaultPort": 80,
+      "isServiceDaemon": true,
+      "cliBinaries": [
+        "nginx"
+      ],
+      "versions": [
+        {
+          "version": "1.31.10",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.10.zip",
+          "sha256": "f1ce5ab677b51bff3f40be1a696b7aa8c959897d8148ed824faee8f0a3a3a22a",
+          "archiveType": "zip"
+        },
+        {
+          "version": "1.31.9",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.9.zip",
+          "sizeBytes": 2797360,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "1.31.8",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.8.zip",
+          "sizeBytes": 2794487,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "1.31.7",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.7.zip",
+          "sizeBytes": 2795610,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "1.31.6",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.6.zip",
+          "sizeBytes": 2797070,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "1.31.5",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.5.zip",
+          "sizeBytes": 2796419,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "1.31.4",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.4.zip",
+          "sizeBytes": 2791994,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "1.31.3",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.3.zip",
+          "sizeBytes": 2786061,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "1.31.2",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.2.zip",
+          "sizeBytes": 2780911,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "1.31.1",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.1.zip",
+          "sizeBytes": 2776445,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "1.31.0",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.0.zip",
+          "sizeBytes": 2776258,
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "1.30.8",
+          "majorMinor": "1.30",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.30.8.zip",
+          "sizeBytes": 2775867,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "1.30.7",
+          "majorMinor": "1.30",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.30.7.zip",
+          "sizeBytes": 2775743,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "1.30.6",
+          "majorMinor": "1.30",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.30.6.zip",
+          "sizeBytes": 2773293,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "1.30.5",
+          "majorMinor": "1.30",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.30.5.zip",
+          "sizeBytes": 2776622,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "1.30.4",
+          "majorMinor": "1.30",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.30.4.zip",
+          "sizeBytes": 2774788,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "1.30.3",
+          "majorMinor": "1.30",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.30.3.zip",
+          "sizeBytes": 2772084,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "1.30.2",
+          "majorMinor": "1.30",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.30.2.zip",
+          "sizeBytes": 2770466,
+          "archiveType": "zip",
+          "isLts": true
+        }
+      ]
+    },
+    {
+      "id": "apache",
+      "name": "Apache HTTPD",
+      "category": "webserver",
+      "description": "Web server klasik dengan dukungan .htaccess dan mod_rewrite.",
+      "defaultPort": 80,
+      "isServiceDaemon": true,
+      "cliBinaries": [
+        "httpd"
+      ],
+      "versions": [
+        {
+          "version": "2.4.71",
+          "majorMinor": "2.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://www.apachelounge.com/download/VS18/binaries/httpd-2.4.71-261112-Win64-VS18.zip",
+          "sizeBytes": 14518924,
+          "archiveType": "zip"
+        },
+        {
+          "version": "2.4.66",
+          "majorMinor": "2.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://www.apachelounge.com/download/VS17/binaries/httpd-2.4.66-251206-Win64-VS17.zip",
+          "sizeBytes": 11527838,
+          "archiveType": "zip"
+        }
+      ]
+    }
+  ]
+}
