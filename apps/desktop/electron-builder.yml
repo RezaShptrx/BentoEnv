@@ -1,0 +1,31 @@
+appId: dev.bentoenv.desktop
+productName: BentoEnv
+npmRebuild: false
+buildDependenciesFromSource: false
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - build/icon.png
+  - package.json
+extraResources:
+  - from: ../web/dist
+    to: web
+  - from: dist-resources/server
+    to: server
+  - from: ../../registry
+    to: registry
+win:
+  icon: build/icon.ico
+  signExecutable: false
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

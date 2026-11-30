@@ -1,0 +1,490 @@
+import type { PublicConnection, TableSummary } from '@simpledb/core';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { api } from './api.js';
+import { AiAssistantDrawer } from './components/AiAssistantDrawer.js';
+import { DataBrowser } from './components/DataBrowser.js';
+import { DatabaseImport } from './components/DatabaseImport.js';
+import { DatabaseObjects } from './components/DatabaseObjects.js';
+import { DatabaseOperations } from './components/DatabaseOperations.js';
+import { EnvironmentManager } from './components/EnvironmentManager.js';
+import { GlobalSearch } from './components/GlobalSearch.js';
+import { ImportExportModal } from './components/ImportExportModal.js';
+import { Modal } from './components/Modal.js';
+import { SchemaDesigner } from './components/SchemaDesigner.js';
+import { ServerAndDiffTools } from './components/ServerAndDiffTools.js';
+import { SqlWorkspace } from './components/SqlWorkspace.js';
+import { CreateTablePage, SchemaView } from './components/TableBuilder.js';
+import { UserManager } from './components/UserManager.js';
+import { WorkspaceLayout, type WorkspaceTab } from './components/WorkspaceLayout.js';
+import { ConnectionPage } from './pages/ConnectionPage.js';
+import { GuidePage } from './pages/GuidePage.js';
+
+export function App() {
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      return localStorage.getItem('simpledb:theme') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  const [connection, setConnection] = useState<PublicConnection | null>(null);
+  const [databases, setDatabases] = useState<string[]>([]);
+  const [selectedDb, setSelectedDb] = useState('');
+  const [tables, setTables] = useState<TableSummary[]>([]);
+  const [selectedTable, setSelectedTable] = useState('');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('db_tables');
+
+  const [createDbOpen, setCreateDbOpen] = useState(false);
+  const [newDbName, setNewDbName] = useState('');
+  const [importExportOpen, setImportExportOpen] = useState(false);
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const isDesktopApp = Boolean(window.bentoDesktop?.isDesktopApp);
+  const forceEnvMode =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('mode') === 'env';
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('simpledb:theme', theme);
+    } catch {
+      // Abaikan
+    }
+  }, [theme]);
+
+  // Auto-connect ketika dibuka di browser lewat tombol "Buka DB di Browser" dari app desktop
+  useEffect(() => {
+    if (isDesktopApp || forceEnvMode) return;
+    const params = new URLSearchParams(window.location.search);
+    const autoConnId = params.get('autoConnId');
+    if (!autoConnId) return;
+    window.history.replaceState({}, '', window.location.pathname);
+    void api
+      .connect(autoConnId)
+      .then((res) => setConnection(res.connection))
+      .catch(() => {
+        // Tetap tampilkan ConnectionPage jika koneksi otomatis gagal
+      });
+  }, [isDesktopApp, forceEnvMode]);
+
+  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+
+  const loadDatabases = useCallback(
+    async (connId: string, preferredDb?: string) => {
+      const res = await api.listDatabases(connId);
+      setDatabases(res.databases);
+      if (preferredDb && res.databases.includes(preferredDb)) {
+        setSelectedDb(preferredDb);
+      } else if ((!selectedDb || !res.databases.includes(selectedDb)) && res.databases.length > 0) {
+        const firstUserDb =
+          res.databases.find(
+            (d) => !['information_schema', 'performance_schema', 'mysql', 'sys'].includes(d),
+          ) ?? res.databases[0];
+        setSelectedDb(firstUserDb);
+      } else if (res.databases.length === 0) {
+        setSelectedDb('');
+      }
+    },
+    [selectedDb],
+  );
+
+  const loadTables = useCallback(async (connId: string, db: string) => {
+    if (!db) {
+      setTables([]);
+      setSelectedTable('');
+      return;
+    }
+    const res = await api.listTables(connId, db);
+    setTables(res.tables);
+    setSelectedTable((prev) => (prev && res.tables.some((t) => t.name === prev) ? prev : ''));
+  }, []);
+
+  useEffect(() => {
+    if (!connection) return;
+    void loadDatabases(connection.id, connection.database);
+  }, [connection, loadDatabases]);
+
+  useEffect(() => {
+    if (!connection || !selectedDb) return;
+    void loadTables(connection.id, selectedDb);
+  }, [connection, selectedDb, loadTables]);
+
+  if (isDesktopApp || forceEnvMode) {
+    return <EnvironmentManager />;
+  }
+
+  if (guideOpen) {
+    return (
+      <GuidePage
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        isConnected={!!connection}
+        onBack={() => setGuideOpen(false)}
+        onJumpToTab={
+          connection
+            ? (tab) => {
+                setSelectedTable('');
+                setActiveTab(tab);
+                setGuideOpen(false);
+              }
+            : undefined
+        }
+      />
+    );
+  }
+
+  if (!connection) {
+    return (
+      <ConnectionPage
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onConnected={(conn) => setConnection(conn)}
+        onOpenGuide={() => setGuideOpen(true)}
+      />
+    );
+  }
+
+  const handleCreateDb = async (e: FormEvent) => {
+    e.preventDefault();
+    const name = newDbName.trim();
+    if (!name) return;
+    await api.createDatabase(connection.id, name);
+    setNewDbName('');
+    setCreateDbOpen(false);
+    await loadDatabases(connection.id, name);
+  };
+
+  return (
+    <>
+      <WorkspaceLayout
+        connection={connection}
+        databases={databases}
+        selectedDb={selectedDb}
+        onSelectDb={(db) => {
+          setSelectedDb(db);
+          setSelectedTable('');
+          setActiveTab('db_tables');
+        }}
+        onCreateDb={() => setCreateDbOpen(true)}
+        tables={tables}
+        selectedTable={selectedTable}
+        onSelectTable={(t) => {
+          setSelectedTable(t);
+          setActiveTab((prev) =>
+            prev === 'schema' || prev === 'table_sql' ? prev : 'data',
+          );
+        }}
+        onExitTable={() => {
+          setSelectedTable('');
+          setActiveTab('db_tables');
+        }}
+        onCreateTable={() => {
+          setSelectedTable('');
+          setActiveTab('create_table');
+        }}
+        activeTab={activeTab}
+        onChangeTab={setActiveTab}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onOpenAiAgent={() => setAiDrawerOpen(true)}
+        onOpenImportExport={() => setImportExportOpen(true)}
+        onOpenImportDb={() => {
+          setSelectedTable('');
+          setActiveTab('db_import');
+        }}
+        onDisconnect={async () => {
+          await api.disconnect(connection.id);
+          setConnection(null);
+          setSelectedDb('');
+          setSelectedTable('');
+        }}
+      >
+        {!selectedDb ? (
+          <div className="rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-10 text-center">
+            <p className="text-sm font-medium text-[var(--color-foreground)]">
+              Pilih atau buat database di sidebar kiri untuk memulai
+            </p>
+          </div>
+        ) : !selectedTable ? (
+          activeTab === 'create_table' ? (
+            <CreateTablePage
+              connId={connection.id}
+              database={selectedDb}
+              existingTables={tables.map((t) => t.name)}
+              onCancel={() => setActiveTab('db_tables')}
+              onCreated={(tableName) => {
+                void loadTables(connection.id, selectedDb).then(() => {
+                  setSelectedTable(tableName);
+                  setActiveTab('schema');
+                });
+              }}
+            />
+          ) : activeTab === 'db_sql' ? (
+            <SqlWorkspace
+              connId={connection.id}
+              engine={connection.engine}
+              database={selectedDb}
+              tableNames={tables.map((t) => t.name)}
+              scope="database"
+            />
+          ) : activeTab === 'db_import' ? (
+            <DatabaseImport
+              connId={connection.id}
+              engine={connection.engine}
+              database={selectedDb}
+              onImported={(targetDb, isNewDb) => {
+                if (isNewDb) {
+                  void loadDatabases(connection.id, targetDb);
+                } else {
+                  void loadTables(connection.id, selectedDb);
+                }
+              }}
+            />
+          ) : activeTab === 'db_objects' ? (
+            <DatabaseObjects
+              connId={connection.id}
+              database={selectedDb}
+              tableNames={tables.map((t) => t.name)}
+            />
+          ) : activeTab === 'db_search' ? (
+            <GlobalSearch
+              connId={connection.id}
+              database={selectedDb}
+              onOpenTable={(tbl) => {
+                setSelectedTable(tbl);
+                setActiveTab('data');
+              }}
+            />
+          ) : activeTab === 'db_tools' ? (
+            <ServerAndDiffTools
+              connId={connection.id}
+              databases={databases}
+              currentDb={selectedDb}
+              onSchemaMigrated={(targetDb) => {
+                if (targetDb === selectedDb) {
+                  void loadTables(connection.id, selectedDb);
+                }
+              }}
+            />
+          ) : activeTab === 'users' ? (
+            <UserManager connId={connection.id} database={selectedDb} />
+          ) : activeTab === 'db_operations' ? (
+            <DatabaseOperations
+              connId={connection.id}
+              engine={connection.engine}
+              database={selectedDb}
+              tableNames={tables.map((t) => t.name)}
+              onDatabaseRenamed={(newName) => {
+                setSelectedTable('');
+                void loadDatabases(connection.id, newName);
+              }}
+              onDatabaseCopied={(targetName, openTarget) => {
+                void loadDatabases(connection.id, openTarget ? targetName : selectedDb).then(() => {
+                  if (openTarget) {
+                    setSelectedTable('');
+                    setActiveTab('db_tables');
+                  }
+                });
+              }}
+              onDatabaseDropped={() => {
+                setSelectedTable('');
+                setActiveTab('db_tables');
+                setSelectedDb('');
+                void loadDatabases(connection.id);
+              }}
+              onTablesChanged={() => {
+                void loadTables(connection.id, selectedDb);
+              }}
+            />
+          ) : activeTab === 'designer' ? (
+            <SchemaDesigner
+              connId={connection.id}
+              database={selectedDb}
+              onOpenTable={(tbl, tab) => {
+                setSelectedTable(tbl);
+                setActiveTab(tab);
+              }}
+            />
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-[var(--color-foreground)]">
+                    Daftar Tabel di {selectedDb}
+                  </h2>
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    Anda berada di level database. Gunakan tab SQL Database untuk query lintas tabel, atau pilih tabel untuk membuka datanya.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('create_table')}
+                  className="min-h-[36px] rounded-md bg-[var(--color-accent)] px-3 text-xs font-semibold text-[var(--color-on-accent)]"
+                >
+                  + Buat Tabel Baru
+                </button>
+              </div>
+              {tables.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-[var(--color-border)] bg-[var(--color-card)] p-10 text-center">
+                  <p className="text-sm font-medium text-[var(--color-foreground)]">
+                    Database {selectedDb} belum memiliki tabel
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-card)]">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="border-b border-[var(--color-border)] bg-[var(--color-muted)]">
+                      <tr>
+                        <th className="px-4 py-2.5">Nama Tabel</th>
+                        <th className="px-4 py-2.5">Perkiraan Baris</th>
+                        <th className="px-4 py-2.5 text-right">Buka</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tables.map((t) => (
+                        <tr
+                          key={t.name}
+                          className="border-b border-[var(--color-border)]/60 last:border-b-0 hover:bg-[var(--color-muted)]/40"
+                        >
+                          <td className="px-4 py-2.5 font-mono font-semibold text-[var(--color-foreground)]">
+                            {t.name}
+                          </td>
+                          <td className="px-4 py-2.5 font-mono text-[var(--color-muted-foreground)]">
+                            {t.rowCountEstimate}
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            <div className="inline-flex gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedTable(t.name);
+                                  setActiveTab('data');
+                                }}
+                                className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs hover:bg-[var(--color-muted)]"
+                              >
+                                Data
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedTable(t.name);
+                                  setActiveTab('schema');
+                                }}
+                                className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs hover:bg-[var(--color-muted)]"
+                              >
+                                Struktur
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedTable(t.name);
+                                  setActiveTab('table_sql');
+                                }}
+                                className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs hover:bg-[var(--color-muted)]"
+                              >
+                                SQL Tabel
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )
+        ) : activeTab === 'table_sql' ? (
+          <SqlWorkspace
+            connId={connection.id}
+            engine={connection.engine}
+            database={selectedDb}
+            tableNames={tables.map((t) => t.name)}
+            selectedTable={selectedTable}
+            scope="table"
+          />
+        ) : activeTab === 'data' ? (
+          <DataBrowser
+            connId={connection.id}
+            database={selectedDb}
+            table={selectedTable}
+          />
+        ) : (
+          <SchemaView
+            connId={connection.id}
+            database={selectedDb}
+            table={selectedTable}
+            existingTables={tables.map((t) => t.name)}
+            onTableDropped={() => {
+              setSelectedTable('');
+              setActiveTab('db_tables');
+              void loadTables(connection.id, selectedDb);
+            }}
+            onTableRenamed={(newName) => {
+              void loadTables(connection.id, selectedDb).then(() => setSelectedTable(newName));
+            }}
+            onTablesChanged={() => {
+              void loadTables(connection.id, selectedDb);
+            }}
+          />
+        )}
+      </WorkspaceLayout>
+
+      <Modal open={createDbOpen} title="Buat Database Baru" onClose={() => setCreateDbOpen(false)}>
+        <form onSubmit={(e) => void handleCreateDb(e)} className="space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]">
+              Nama Database
+            </label>
+            <input
+              required
+              value={newDbName}
+              onChange={(e) => setNewDbName(e.target.value)}
+              placeholder="misal: toko_online"
+              className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-sm text-[var(--color-foreground)]"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setCreateDbOpen(false)}
+              className="min-h-[38px] rounded-md border border-[var(--color-border)] px-4 text-xs"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="min-h-[38px] rounded-md bg-[var(--color-accent)] px-4 text-xs font-semibold text-[var(--color-on-accent)]"
+            >
+              Buat Database
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {selectedDb && selectedTable && (
+        <ImportExportModal
+          open={importExportOpen}
+          connId={connection.id}
+          database={selectedDb}
+          table={selectedTable}
+          onClose={() => setImportExportOpen(false)}
+          onImported={() => void loadTables(connection.id, selectedDb)}
+        />
+      )}
+
+      <AiAssistantDrawer
+        open={aiDrawerOpen}
+        connId={connection.id}
+        database={selectedDb}
+        onClose={() => setAiDrawerOpen(false)}
+        onSchemaChanged={() => {
+          if (selectedDb) void loadTables(connection.id, selectedDb);
+        }}
+      />
+    </>
+  );
+}

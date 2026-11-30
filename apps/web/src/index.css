@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --color-background: #0F172A;
+  --color-card: #1B2336;
+  --color-muted: #272F42;
+  --color-foreground: #F8FAFC;
+  --color-muted-foreground: #94A3B8;
+  --color-accent: #22C55E;
+  --color-on-accent: #0F172A;
+  --color-destructive: #EF4444;
+  --color-border: #475569;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+[data-theme="light"] {
+  --color-background: #F8FAFC;
+  --color-card: #FFFFFF;
+  --color-muted: #E2E8F0;
+  --color-foreground: #0F172A;
+  --color-muted-foreground: #475569;
+  --color-accent: #15803D;
+  --color-on-accent: #FFFFFF;
+  --color-destructive: #DC2626;
+  --color-border: #CBD5E1;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  -webkit-font-smoothing: antialiased;
+}
+
+code, pre, .font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@layer base {
+  button,
+  [role="button"],
+  select,
+  summary,
+  a[href],
+  input[type="checkbox"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
