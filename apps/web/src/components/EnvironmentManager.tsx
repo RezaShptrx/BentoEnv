@@ -33,14 +33,54 @@ import {
 import { FriendlyErrorAlert } from './FriendlyErrorAlert.js';
 import { Modal } from './Modal.js';
 
+interface DesktopReleaseAssetInfo {
+  name: string;
+  downloadUrl: string;
+  size: number;
+  kind: 'setup' | 'portable' | 'checksums' | 'other';
+}
+
+interface DesktopUpdateInfo {
+  status: 'up-to-date' | 'update-available' | 'error';
+  currentVersion: string;
+  latestVersion?: string;
+  tagName?: string;
+  releaseUrl: string;
+  releaseNotes?: string;
+  publishedAt?: string;
+  recommendedAsset?: DesktopReleaseAssetInfo;
+  alternateAsset?: DesktopReleaseAssetInfo;
+  checkedAt: string;
+  error?: string;
+}
+
+interface DesktopDownloadUpdateInfo {
+  ok: boolean;
+  filePath?: string;
+  fileName?: string;
+  size?: number;
+  sha256?: string;
+  sha256Verified: boolean;
+  error?: string;
+}
+
 declare global {
   interface Window {
     bentoDesktop?: {
       isDesktopApp: boolean;
       platform: string;
+      getAppVersion?: () => Promise<string>;
       pickFolder: () => Promise<string | null>;
       openExternal: (url: string) => Promise<boolean>;
       quitAndStopAll: () => Promise<void>;
+      checkForUpdates?: () => Promise<DesktopUpdateInfo>;
+      getUpdateStatus?: () => Promise<DesktopUpdateInfo | null>;
+      downloadUpdate?: (kind?: 'setup' | 'portable') => Promise<DesktopDownloadUpdateInfo>;
+      installDownloadedUpdate?: (filePath: string) => Promise<boolean>;
+      onUpdateStatus?: (cb: (status: DesktopUpdateInfo) => void) => () => void;
+      onUpdateDownloadProgress?: (
+        cb: (progress: { percent: number; downloadedBytes: number; totalBytes: number }) => void,
+      ) => () => void;
     };
   }
 }
@@ -99,6 +139,17 @@ export function EnvironmentManager({ onBack, onConnectSynced }: EnvironmentManag
   // Logs viewer state
   const [logText, setLogText] = useState('');
 
+  // Desktop app update state
+  const [appVersion, setAppVersion] = useState<string | null>(null);
+  const [appUpdate, setAppUpdate] = useState<DesktopUpdateInfo | null>(null);
+  const [checkingAppUpdate, setCheckingAppUpdate] = useState(false);
+  const [downloadingAppUpdate, setDownloadingAppUpdate] = useState(false);
+  const [appDownloadPct, setAppDownloadPct] = useState(0);
+  const [downloadedInstaller, setDownloadedInstaller] = useState<DesktopDownloadUpdateInfo | null>(
+    null,
+  );
+  const [appUpdateDismissed, setAppUpdateDismissed] = useState(false);
+
   const isModuleSection =
     section !== 'overview' && section !== 'sites' && section !== 'settings';
   const activeModuleId: EnvStackModuleId | null = isModuleSection ? section : null;
@@ -124,6 +175,81 @@ export function EnvironmentManager({ onBack, onConnectSynced }: EnvironmentManag
   useEffect(() => {
     void loadAll(false);
   }, [loadAll]);
+
+  useEffect(() => {
+    const bridge = window.bentoDesktop;
+    if (!bridge?.isDesktopApp) return;
+
+    void bridge.getAppVersion?.().then((v) => setAppVersion(v)).catch(() => {});
+    void bridge
+      .getUpdateStatus?.()
+      .then((info) => {
+        if (info) setAppUpdate(info);
+      })
+      .catch(() => {});
+
+    const unsubStatus = bridge.onUpdateStatus?.((info) => {
+      setAppUpdate(info);
+      if (info.status === 'update-available') {
+        setAppUpdateDismissed(false);
+      }
+    });
+    const unsubProgress = bridge.onUpdateDownloadProgress?.((p) => {
+      setAppDownloadPct(p.percent);
+    });
+
+    return () => {
+      unsubStatus?.();
+      unsubProgress?.();
+    };
+  }, []);
+
+  const handleCheckAppUpdate = async () => {
+    if (!window.bentoDesktop?.checkForUpdates) return;
+    setCheckingAppUpdate(true);
+    setError(null);
+    try {
+      const info = await window.bentoDesktop.checkForUpdates();
+      setAppUpdate(info);
+      setAppUpdateDismissed(false);
+      if (info.status === 'up-to-date') {
+        setNotice(`BentoEnv sudah versi terbaru (v${info.currentVersion}).`);
+      } else if (info.status === 'error') {
+        setError(info.error ?? 'Gagal memeriksa update aplikasi.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal memeriksa update aplikasi.');
+    } finally {
+      setCheckingAppUpdate(false);
+    }
+  };
+
+  const handleDownloadAppUpdate = async () => {
+    if (!window.bentoDesktop?.downloadUpdate) return;
+    setDownloadingAppUpdate(true);
+    setAppDownloadPct(0);
+    setError(null);
+    try {
+      const res = await window.bentoDesktop.downloadUpdate();
+      if (!res.ok) {
+        setError(res.error ?? 'Gagal mengunduh update aplikasi.');
+        return;
+      }
+      setDownloadedInstaller(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal mengunduh update aplikasi.');
+    } finally {
+      setDownloadingAppUpdate(false);
+    }
+  };
+
+  const handleInstallAppUpdate = async () => {
+    if (!downloadedInstaller?.filePath || !window.bentoDesktop?.installDownloadedUpdate) return;
+    const launched = await window.bentoDesktop.installDownloadedUpdate(downloadedInstaller.filePath);
+    if (!launched) {
+      setError('Gagal membuka file installer. Jalankan manual dari folder Downloads Anda.');
+    }
+  };
 
   // Poll live download progress & completion automatically
   useEffect(() => {
@@ -501,6 +627,19 @@ export function EnvironmentManager({ onBack, onConnectSynced }: EnvironmentManag
             <RefreshCw className={`h-3.5 w-3.5 ${refreshingCatalog ? 'animate-spin' : ''}`} />
             {refreshingCatalog ? 'Menyinkronkan...' : 'Cek Update Versi'}
           </button>
+          {window.bentoDesktop?.checkForUpdates && (
+            <button
+              type="button"
+              disabled={checkingAppUpdate}
+              onClick={() => void handleCheckAppUpdate()}
+              className="flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 font-medium hover:bg-[var(--color-muted)] disabled:opacity-50"
+            >
+              <Download className={`h-3.5 w-3.5 ${checkingAppUpdate ? 'animate-pulse' : ''}`} />
+              {checkingAppUpdate
+                ? 'Memeriksa...'
+                : `Cek Update App${appVersion ? ` (v${appVersion})` : ''}`}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void api.stopAllEnvServices().then(() => loadAll(false))}
@@ -531,6 +670,89 @@ export function EnvironmentManager({ onBack, onConnectSynced }: EnvironmentManag
                 >
                   Tutup
                 </button>
+              </div>
+            )}
+
+            {appUpdate?.status === 'update-available' && !appUpdateDismissed && (
+              <div className="rounded-md border border-[#38BDF8]/50 bg-[#38BDF8]/10 px-4 py-3 text-xs text-[var(--color-foreground)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <p className="font-semibold">
+                      Update BentoEnv v{appUpdate.latestVersion} tersedia (terpasang v
+                      {appUpdate.currentVersion})
+                    </p>
+                    {downloadedInstaller?.ok && downloadedInstaller.filePath ? (
+                      <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                        Siap dipasang:{' '}
+                        <span className="font-mono">{downloadedInstaller.fileName}</span> (
+                        {downloadedInstaller.sha256Verified
+                          ? 'SHA-256 terverifikasi'
+                          : 'Ukuran terverifikasi'}
+                        )
+                      </p>
+                    ) : downloadingAppUpdate ? (
+                      <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                        Mengunduh installer dari GitHub Releases... {appDownloadPct}%
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                        {appUpdate.recommendedAsset
+                          ? `${appUpdate.recommendedAsset.name} (${formatBytes(appUpdate.recommendedAsset.size)})`
+                          : 'Buka halaman GitHub Releases untuk mengunduh versi terbaru.'}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {downloadedInstaller?.ok && downloadedInstaller.filePath ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleInstallAppUpdate()}
+                        className="rounded bg-[var(--color-accent)] px-3 py-1.5 font-semibold text-[var(--color-on-accent)] hover:opacity-90"
+                      >
+                        Hentikan Service &amp; Jalankan Installer
+                      </button>
+                    ) : (
+                      appUpdate.recommendedAsset && (
+                        <button
+                          type="button"
+                          disabled={downloadingAppUpdate}
+                          onClick={() => void handleDownloadAppUpdate()}
+                          className="rounded bg-[var(--color-accent)] px-3 py-1.5 font-semibold text-[var(--color-on-accent)] hover:opacity-90 disabled:opacity-50"
+                        >
+                          {downloadingAppUpdate ? `Mengunduh ${appDownloadPct}%` : 'Unduh Update'}
+                        </button>
+                      )
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.bentoDesktop?.openExternal) {
+                          void window.bentoDesktop.openExternal(appUpdate.releaseUrl);
+                        } else {
+                          window.open(appUpdate.releaseUrl, '_blank', 'noopener,noreferrer');
+                        }
+                      }}
+                      className="rounded border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1.5 font-medium hover:bg-[var(--color-muted)]"
+                    >
+                      Lihat Rilis
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAppUpdateDismissed(true)}
+                      className="px-1.5 py-1 text-[var(--color-muted-foreground)] underline hover:text-[var(--color-foreground)]"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                </div>
+                {downloadingAppUpdate && (
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded bg-[var(--color-muted)]">
+                    <div
+                      className="h-full bg-[#38BDF8] transition-all"
+                      style={{ width: `${appDownloadPct}%` }}
+                    />
+                  </div>
+                )}
               </div>
             )}
 

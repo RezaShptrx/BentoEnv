@@ -13,6 +13,11 @@ import {
   shell,
   Tray,
 } from 'electron';
+import {
+  checkForDesktopUpdate,
+  downloadVerifiedReleaseAsset,
+  type DesktopUpdateCheckResult,
+} from './updater.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -21,6 +26,10 @@ let tray: Tray | null = null;
 let serverProcess: ChildProcess | null = null;
 let serverPort = 3001;
 let isQuitting = false;
+let trayStartUrl = '';
+let latestUpdateInfo: DesktopUpdateCheckResult | null = null;
+let verifiedDownloadedUpdatePath: string | null = null;
+let updateCheckTimer: NodeJS.Timeout | null = null;
 
 function resolveAppIcon() {
   const candidates = [
@@ -185,12 +194,50 @@ async function createMainWindow(startUrl: string): Promise<void> {
   await mainWindow.loadURL(envUrl.toString());
 }
 
-function createSystemTray(startUrl: string): void {
-  const icon = resolveAppIcon();
-  tray = new Tray(icon);
-  tray.setToolTip('BentoEnv — Environment & Stack Manager');
+async function runUpdateCheck(options: { silent?: boolean } = {}): Promise<DesktopUpdateCheckResult> {
+  const result = await checkForDesktopUpdate({
+    currentVersion: app.getVersion(),
+    preferPortable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
+  });
+  if (result.status !== 'error' || !latestUpdateInfo || !options.silent) {
+    latestUpdateInfo = result;
+  }
+  refreshTrayMenu();
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('bento:update-status', latestUpdateInfo);
+  }
+  if (result.status === 'update-available' && result.latestVersion) {
+    tray?.setToolTip(`BentoEnv — Tersedia v${result.latestVersion}`);
+  }
+  return result;
+}
 
-  const menu = Menu.buildFromTemplate([
+function buildTrayMenu(startUrl: string): Electron.Menu {
+  const updateMenuItem: Electron.MenuItemConstructorOptions =
+    latestUpdateInfo?.status === 'update-available' && latestUpdateInfo.latestVersion
+      ? {
+          label: `Update Tersedia (v${latestUpdateInfo.latestVersion})`,
+          click: () => {
+            if (mainWindow) {
+              mainWindow.show();
+              mainWindow.focus();
+              mainWindow.webContents.send('bento:update-status', latestUpdateInfo);
+            }
+          },
+        }
+      : {
+          label: 'Cek Update Aplikasi',
+          click: () => {
+            void runUpdateCheck({ silent: false }).then(() => {
+              if (mainWindow) {
+                mainWindow.show();
+                mainWindow.focus();
+              }
+            });
+          },
+        };
+
+  return Menu.buildFromTemplate([
     {
       label: 'Buka Environment Manager',
       click: () => {
@@ -206,6 +253,7 @@ function createSystemTray(startUrl: string): void {
         void shell.openExternal(startUrl);
       },
     },
+    updateMenuItem,
     {
       label: 'Hentikan Semua Service',
       click: () => {
@@ -224,7 +272,19 @@ function createSystemTray(startUrl: string): void {
       },
     },
   ]);
-  tray.setContextMenu(menu);
+}
+
+function refreshTrayMenu(): void {
+  if (!tray || !trayStartUrl) return;
+  tray.setContextMenu(buildTrayMenu(trayStartUrl));
+}
+
+function createSystemTray(startUrl: string): void {
+  trayStartUrl = startUrl;
+  const icon = resolveAppIcon();
+  tray = new Tray(icon);
+  tray.setToolTip(`BentoEnv v${app.getVersion()} — Environment & Stack Manager`);
+  refreshTrayMenu();
   tray.on('double-click', () => {
     mainWindow?.show();
     mainWindow?.focus();
@@ -232,6 +292,8 @@ function createSystemTray(startUrl: string): void {
 }
 
 function registerIpcHandlers(): void {
+  ipcMain.handle('bento:get-app-version', () => app.getVersion());
+
   ipcMain.handle('bento:pick-folder', async () => {
     if (!mainWindow) return null;
     const res = await dialog.showOpenDialog(mainWindow, {
@@ -251,6 +313,78 @@ function registerIpcHandlers(): void {
       // Abaikan URL tidak valid
     }
     return false;
+  });
+
+  ipcMain.handle('bento:check-for-updates', () => runUpdateCheck({ silent: false }));
+
+  ipcMain.handle('bento:get-update-status', () => latestUpdateInfo);
+
+  ipcMain.handle('bento:download-update', async (_ev, kind?: 'setup' | 'portable') => {
+    const info =
+      latestUpdateInfo?.status === 'update-available'
+        ? latestUpdateInfo
+        : await runUpdateCheck({ silent: false });
+    if (info.status !== 'update-available') {
+      return {
+        ok: false,
+        sha256Verified: false,
+        error: info.error ?? 'Belum ada rilis baru yang tersedia.',
+      };
+    }
+
+    const candidates = [info.recommendedAsset, info.alternateAsset].filter(Boolean);
+    const selectedAsset =
+      (kind ? candidates.find((a) => a?.kind === kind) : undefined) ?? info.recommendedAsset;
+
+    if (!selectedAsset) {
+      return {
+        ok: false,
+        sha256Verified: false,
+        error: 'Asset installer .exe tidak ditemukan pada rilis ini.',
+      };
+    }
+
+    const result = await downloadVerifiedReleaseAsset({
+      asset: selectedAsset,
+      checksumAsset: info.checksumAsset,
+      destDir: app.getPath('downloads'),
+      userAgent: `BentoEnv/${app.getVersion()}`,
+      onProgress: (percent, downloadedBytes, totalBytes) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('bento:update-download-progress', {
+            percent,
+            downloadedBytes,
+            totalBytes,
+          });
+        }
+      },
+    });
+
+    if (result.ok && result.filePath) {
+      verifiedDownloadedUpdatePath = result.filePath;
+    }
+    return result;
+  });
+
+  ipcMain.handle('bento:install-downloaded-update', async (_ev, filePath: string) => {
+    if (
+      typeof filePath !== 'string' ||
+      !verifiedDownloadedUpdatePath ||
+      filePath !== verifiedDownloadedUpdatePath ||
+      !fs.existsSync(verifiedDownloadedUpdatePath)
+    ) {
+      return false;
+    }
+
+    await stopAllManagedServices();
+    serverProcess?.kill();
+    const openErr = await shell.openPath(verifiedDownloadedUpdatePath);
+    if (openErr) {
+      return false;
+    }
+    isQuitting = true;
+    app.quit();
+    return true;
   });
 
   ipcMain.handle('bento:quit-all', async () => {
@@ -279,6 +413,9 @@ if (!gotLock) {
       const startUrl = await ensureBackendServer();
       createSystemTray(startUrl);
       await createMainWindow(startUrl);
+      updateCheckTimer = setTimeout(() => {
+        void runUpdateCheck({ silent: true });
+      }, 3000);
     } catch (err) {
       dialog.showErrorBox(
         'BentoEnv Gagal Memulai',
@@ -290,6 +427,10 @@ if (!gotLock) {
 
   app.on('before-quit', () => {
     isQuitting = true;
+    if (updateCheckTimer) {
+      clearTimeout(updateCheckTimer);
+      updateCheckTimer = null;
+    }
   });
 
   app.on('will-quit', () => {

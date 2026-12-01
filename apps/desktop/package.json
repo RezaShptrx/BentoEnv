@@ -21,7 +21,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "bundle:server": "node scripts/bundle-server.mjs",
     "dev": "tsc -p tsconfig.json && electron .",
-    "test": "echo \"no desktop unit tests\"",
+    "test": "vitest run",
     "dist": "tsc -p tsconfig.json && node scripts/bundle-server.mjs && electron-builder --win --x64"
   },
   "devDependencies": {
@@ -29,6 +29,7 @@
     "electron": "^45.5.0",
     "electron-builder": "^26.0.12",
     "esbuild": "^0.25.12",
-    "typescript": "^5.8.2"
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
   }
 }
