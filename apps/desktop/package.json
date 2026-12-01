@@ -2,7 +2,17 @@
   "name": "@bentoenv/desktop",
   "version": "0.1.0",
   "description": "BentoEnv — Database Client & Local Environment Stack Manager",
-  "author": "BentoEnv",
+  "homepage": "https://github.com/RezaShptrx/BentoEnv#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RezaShptrx/BentoEnv.git",
+    "directory": "apps/desktop"
+  },
+  "bugs": {
+    "url": "https://github.com/RezaShptrx/BentoEnv/issues"
+  },
+  "author": "RezaShptrx",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "main": "./dist/main.js",
