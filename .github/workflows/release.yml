@@ -34,11 +34,22 @@ jobs:
           pnpm test
       - name: Package Windows Installer & Portable .exe
         run: pnpm desktop:dist
+      - name: Generate SHA256 checksums
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem "apps/desktop/release" -File |
+            Where-Object { $_.Extension -in '.exe', '.blockmap' } |
+            Sort-Object Name
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash -Path $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($file.Name)"
+          }
+          $lines | Set-Content -Path "apps/desktop/release/SHA256SUMS.txt" -Encoding utf8
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            apps/desktop/release/BentoEnv Setup *.exe
             apps/desktop/release/BentoEnv *.exe
             apps/desktop/release/*.blockmap
+            apps/desktop/release/SHA256SUMS.txt
           generate_release_notes: true
