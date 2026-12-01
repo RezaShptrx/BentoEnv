@@ -6,15 +6,18 @@
 
 **Desktop Local Environment & Stack Manager + Browser-Based SQL Database Client**
 
+[![GitHub Release](https://img.shields.io/github/v/release/RezaShptrx/BentoEnv?color=22C55E)](https://github.com/RezaShptrx/BentoEnv/releases/latest)
+[![CI](https://github.com/RezaShptrx/BentoEnv/actions/workflows/ci.yml/badge.svg)](https://github.com/RezaShptrx/BentoEnv/actions/workflows/ci.yml)
+[![GitHub Downloads](https://img.shields.io/github/downloads/RezaShptrx/BentoEnv/total?color=38BDF8)](https://github.com/RezaShptrx/BentoEnv/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E.svg)](./LICENSE)
-[![Platform: Windows x64](https://img.shields.io/badge/Platform-Windows%20x64-0F172A.svg)](#quick-start)
+[![Platform: Windows x64](https://img.shields.io/badge/Platform-Windows%20x64-0F172A.svg)](#download-windows-x64)
 [![Node.js: 22+](https://img.shields.io/badge/Node.js-22%2B-339933.svg)](https://nodejs.org/)
 [![Built with TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6.svg)](https://www.typescriptlang.org/)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
 
 *Isolated multi-version compartments for your local dev stack, paired with a full-page SQL & Schema Studio in your browser.*
 
-[Features](#features) • [Architecture](#architecture) • [Quick Start](#quick-start) • [Build .exe](#building-windows-exe) • [Security](#security) • [Contributing](./CONTRIBUTING.md)
+[Download](#download-windows-x64) • [Preview](#preview) • [Features](#features) • [Architecture](#architecture) • [Quick Start](#quick-start) • [Build .exe](#building-windows-exe) • [Security](#security) • [Contributing](./CONTRIBUTING.md)
 
 </div>
 
@@ -26,6 +29,14 @@ Traditional local server bundles lock you into fixed PHP/MySQL versions and bund
 
 1. **Native Desktop App (`apps/desktop`)**: A focused Electron + System Tray control center dedicated solely to managing local services, versions, ports, CLI PATH shims, and virtual hosts.
 2. **Browser Database Client (`apps/web`)**: Launches directly in your default browser on `127.0.0.1` so you get native browser tabs, DevTools, bookmarks, and zero Chromium memory duplication for querying MySQL, MariaDB, PostgreSQL, and SQLite.
+
+---
+
+## Preview
+
+| Desktop Environment & Stack Manager (`?mode=env`) | Browser Database Client |
+| :---: | :---: |
+| ![BentoEnv Environment Manager](./assets/preview-env-manager.png) | ![BentoEnv Database Client](./assets/preview-db-client.png) |
 
 ---
 
@@ -90,7 +101,15 @@ bentoenv/
 
 ## Quick Start
 
-### Prerequisites
+### Download (Windows x64)
+
+End users do not need Node.js or pnpm installed. Download the latest prebuilt Windows binary from [**GitHub Releases**](https://github.com/RezaShptrx/BentoEnv/releases/latest):
+
+- **Installer (Recommended)**: `BentoEnv.Setup.<version>.exe` — standard NSIS installer with Start Menu & desktop shortcuts.
+- **Portable**: `BentoEnv.<version>.exe` — run directly from any folder with zero installation.
+- **Verify Integrity** *(starting from upcoming releases)*: Compare `(Get-FileHash .\BentoEnv*.exe -Algorithm SHA256).Hash` against `SHA256SUMS.txt` attached to the release.
+
+### Prerequisites (Development)
 - **Windows 10 / 11 (x64)** (primary target; backend adapters also run on Linux/macOS in browser dev mode)
 - **Node.js 22+**
 - **pnpm 10+** (`corepack enable` or `npm i -g pnpm`)
