@@ -22,7 +22,7 @@
     "bundle:server": "node scripts/bundle-server.mjs",
     "dev": "tsc -p tsconfig.json && electron .",
     "test": "vitest run",
-    "dist": "tsc -p tsconfig.json && node scripts/bundle-server.mjs && electron-builder --win --x64"
+    "dist": "tsc -p tsconfig.json && node scripts/bundle-server.mjs && electron-builder --win --x64 --publish never"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
