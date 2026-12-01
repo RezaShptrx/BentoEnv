@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29T13:14:40.650Z",
+  "updatedAt": "2026-12-01T08:03:19.604Z",
   "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 7 module BentoEnv.",
   "modules": [
     {
@@ -474,6 +474,16 @@
       ],
       "versions": [
         {
+          "version": "26.14.0",
+          "majorMinor": "26.14",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-win-x64.zip",
+          "sha256": "3a86e25cddbf8d669289f91130c59ba6b0d4a0f4726a5a1d85f26ea50806920c",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-11-30"
+        },
+        {
           "version": "26.13.1",
           "majorMinor": "26.13",
           "platform": "win-x64",
@@ -482,16 +492,6 @@
           "archiveType": "zip",
           "isLts": true,
           "releasedAt": "2026-11-10"
-        },
-        {
-          "version": "26.13.0",
-          "majorMinor": "26.13",
-          "platform": "win-x64",
-          "downloadUrl": "https://nodejs.org/dist/v26.13.0/node-v26.13.0-win-x64.zip",
-          "sha256": "dcc60d59a0746999f99064a01c020445d54d84228c691cdbf25b49ac3b59150a",
-          "archiveType": "zip",
-          "isLts": true,
-          "releasedAt": "2026-10-28"
         },
         {
           "version": "25.9.0",
@@ -514,6 +514,16 @@
           "releasedAt": "2026-03-24"
         },
         {
+          "version": "24.23.0",
+          "majorMinor": "24.23",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v24.23.0/node-v24.23.0-win-x64.zip",
+          "sha256": "7f8cb5585b380e593928948c25f94dedea987f5f5a8d51fbbf3b2a1511cc8772",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-11-30"
+        },
+        {
           "version": "24.22.3",
           "majorMinor": "24.22",
           "platform": "win-x64",
@@ -522,16 +532,6 @@
           "archiveType": "zip",
           "isLts": true,
           "releasedAt": "2026-11-10"
-        },
-        {
-          "version": "24.22.2",
-          "majorMinor": "24.22",
-          "platform": "win-x64",
-          "downloadUrl": "https://nodejs.org/dist/v24.22.2/node-v24.22.2-win-x64.zip",
-          "sha256": "ca1bff5d8ead13c9f2ea404a176db46bd430704d5b5113734049fa365e7799e2",
-          "archiveType": "zip",
-          "isLts": true,
-          "releasedAt": "2026-10-27"
         },
         {
           "version": "23.11.1",
