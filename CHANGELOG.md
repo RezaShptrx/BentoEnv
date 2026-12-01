@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-01
+
+### Added
+- **Desktop GitHub Release Updater (`@bentoenv/desktop`)**:
+  - Automatic startup check & manual check via sidebar button and System Tray menu against GitHub Releases (`releases/latest`).
+  - Verified installer/portable `.exe` downloader validating official GitHub hosts, byte size, and `SHA256SUMS.txt` checksums before launching after clean `stopAllManagedServices()`.
+- **Release Checksums & Documentation**:
+  - `SHA256SUMS.txt` generation in `.github/workflows/release.yml`.
+  - Release/CI/download badges, direct `.exe` download instructions, and real UI screenshots in `README.md`.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added
