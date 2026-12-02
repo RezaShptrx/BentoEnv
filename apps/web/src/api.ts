@@ -620,14 +620,71 @@ export const api = {
 
   deleteEnvSite: (id: string) =>
     request<{ ok: boolean }>(`/api/env/sites/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  toggleEnvSiteSsl: (id: string, enabled: boolean) =>
+    request<{ site: EnvVHostSiteConfig; sslStatus: EnvSslCaStatus }>(
+      `/api/env/sites/${encodeURIComponent(id)}/ssl`,
+      { method: 'POST', body: JSON.stringify({ enabled }) },
+    ),
+
+  getEnvSslStatus: () => request<{ sslStatus: EnvSslCaStatus }>('/api/env/ssl/status'),
+
+  trustEnvRootCa: () =>
+    request<{ sslStatus: EnvSslCaStatus }>('/api/env/ssl/trust-ca', { method: 'POST' }),
+
+  getEnvModuleConfig: (moduleId: EnvStackModuleId) =>
+    request<{ config: EnvModuleConfigPayload }>(
+      `/api/env/modules/${encodeURIComponent(moduleId)}/config`,
+    ),
+
+  saveEnvModuleConfig: (moduleId: EnvStackModuleId, content: string) =>
+    request<{ config: EnvModuleConfigPayload }>(
+      `/api/env/modules/${encodeURIComponent(moduleId)}/config`,
+      { method: 'PUT', body: JSON.stringify({ content }) },
+    ),
+
+  getEnvPhpExtensions: () =>
+    request<{ extensions: EnvPhpExtensionInfo[] }>('/api/env/php/extensions'),
+
+  toggleEnvPhpExtension: (name: string, enabled: boolean) =>
+    request<{ extensions: EnvPhpExtensionInfo[] }>('/api/env/php/extensions', {
+      method: 'POST',
+      body: JSON.stringify({ name, enabled }),
+    }),
+
+  startEnvStack: (modules: EnvStackModuleId[], resolution?: 'takeover' | 'shift') =>
+    request<EnvStackStartOutcome>('/api/env/stack/start', {
+      method: 'POST',
+      body: JSON.stringify({ modules, resolution }),
+    }),
+
+  listEnvDbDatabases: (engine: 'mysql' | 'mariadb' | 'postgres', version: string) =>
+    request<{ databases: string[] }>('/api/env/db/databases', {
+      method: 'POST',
+      body: JSON.stringify({ engine, version }),
+    }),
+
+  migrateEnvDatabases: (payload: {
+    engine: 'mysql' | 'mariadb' | 'postgres';
+    sourceVersion: string;
+    targetVersion: string;
+    databases?: string[];
+  }) =>
+    request<EnvDbMigrationResult>('/api/env/db/migrate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export type EnvStackModuleId =
   | 'mysql'
   | 'mariadb'
   | 'postgres'
+  | 'redis'
+  | 'mailpit'
   | 'nodejs'
   | 'php'
+  | 'composer'
   | 'nginx'
   | 'apache';
 
@@ -654,7 +711,7 @@ export interface EnvPortConflictInfo {
 export interface EnvServiceStatusInfo {
   moduleId: EnvStackModuleId;
   name: string;
-  category: 'database' | 'runtime' | 'webserver';
+  category: 'database' | 'cache' | 'runtime' | 'webserver' | 'devtools';
   isServiceDaemon: boolean;
   defaultPort: number | null;
   activeVersion: string | null;
@@ -686,6 +743,8 @@ export interface EnvSettings {
   pathPriorityEnabled: boolean;
   minimizeToTray: boolean;
   customPorts: Partial<Record<EnvStackModuleId, number>>;
+  autoStartOnLaunch: boolean;
+  autoStartModules: EnvStackModuleId[];
 }
 
 export interface EnvVHostSiteConfig {
@@ -702,10 +761,58 @@ export interface EnvVHostSiteConfig {
   createdAt: string;
 }
 
+export interface EnvSslCaStatus {
+  exists: boolean;
+  trustedInWindows: boolean;
+  caCertPath: string;
+  subject: string;
+  expiresAt?: string;
+}
+
+export interface EnvModuleConfigPayload {
+  moduleId: EnvStackModuleId;
+  filePath: string;
+  fileName: string;
+  content: string;
+  editable: boolean;
+  note?: string;
+}
+
+export interface EnvPhpExtensionInfo {
+  name: string;
+  dllName: string;
+  enabled: boolean;
+  isZend: boolean;
+}
+
+export interface EnvStackPreset {
+  id: string;
+  name: string;
+  description: string;
+  modules: EnvStackModuleId[];
+}
+
+export interface EnvStackStartOutcome {
+  started: EnvStackModuleId[];
+  skipped: Array<{ moduleId: EnvStackModuleId; reason: string }>;
+  conflicts: Array<{ moduleId: EnvStackModuleId; conflict: EnvPortConflictInfo }>;
+  failed: Array<{ moduleId: EnvStackModuleId; error: string }>;
+}
+
+export interface EnvDbMigrationResult {
+  ok: boolean;
+  engine: 'mysql' | 'mariadb' | 'postgres';
+  sourceVersion: string;
+  targetVersion: string;
+  migratedDatabases: string[];
+  skippedDatabases: string[];
+  message: string;
+}
+
 export interface EnvManifestModule {
   id: EnvStackModuleId;
   name: string;
-  category: 'database' | 'runtime' | 'webserver';
+  category: 'database' | 'cache' | 'runtime' | 'webserver' | 'devtools';
   description: string;
   defaultPort: number | null;
   isServiceDaemon: boolean;
@@ -718,7 +825,7 @@ export interface EnvManifestModule {
     sha256?: string;
     md5?: string;
     sizeBytes?: number;
-    archiveType: 'zip' | 'tar.gz' | '7z';
+    archiveType: 'zip' | 'tar.gz' | '7z' | 'phar';
     isLts?: boolean;
     releasedAt?: string;
   }[];
@@ -731,6 +838,8 @@ export interface EnvStatusResponse {
   services: EnvServiceStatusInfo[];
   downloads: EnvDownloadJobState[];
   sites: EnvVHostSiteConfig[];
+  sslStatus?: EnvSslCaStatus;
+  stackPresets?: EnvStackPreset[];
 }
 
 export interface EnvCatalogResponse {

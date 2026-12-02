@@ -1,23 +1,65 @@
 import type { PublicConnection, TableSummary } from '@simpledb/core';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api } from './api.js';
-import { AiAssistantDrawer } from './components/AiAssistantDrawer.js';
-import { DataBrowser } from './components/DataBrowser.js';
-import { DatabaseImport } from './components/DatabaseImport.js';
-import { DatabaseObjects } from './components/DatabaseObjects.js';
-import { DatabaseOperations } from './components/DatabaseOperations.js';
-import { EnvironmentManager } from './components/EnvironmentManager.js';
-import { GlobalSearch } from './components/GlobalSearch.js';
-import { ImportExportModal } from './components/ImportExportModal.js';
 import { Modal } from './components/Modal.js';
-import { SchemaDesigner } from './components/SchemaDesigner.js';
-import { ServerAndDiffTools } from './components/ServerAndDiffTools.js';
-import { SqlWorkspace } from './components/SqlWorkspace.js';
-import { CreateTablePage, SchemaView } from './components/TableBuilder.js';
-import { UserManager } from './components/UserManager.js';
 import { WorkspaceLayout, type WorkspaceTab } from './components/WorkspaceLayout.js';
-import { ConnectionPage } from './pages/ConnectionPage.js';
-import { GuidePage } from './pages/GuidePage.js';
+
+const EnvironmentManager = lazy(() =>
+  import('./components/EnvironmentManager.js').then((m) => ({ default: m.EnvironmentManager })),
+);
+const ConnectionPage = lazy(() =>
+  import('./pages/ConnectionPage.js').then((m) => ({ default: m.ConnectionPage })),
+);
+const GuidePage = lazy(() =>
+  import('./pages/GuidePage.js').then((m) => ({ default: m.GuidePage })),
+);
+const AiAssistantDrawer = lazy(() =>
+  import('./components/AiAssistantDrawer.js').then((m) => ({ default: m.AiAssistantDrawer })),
+);
+const DataBrowser = lazy(() =>
+  import('./components/DataBrowser.js').then((m) => ({ default: m.DataBrowser })),
+);
+const DatabaseImport = lazy(() =>
+  import('./components/DatabaseImport.js').then((m) => ({ default: m.DatabaseImport })),
+);
+const DatabaseObjects = lazy(() =>
+  import('./components/DatabaseObjects.js').then((m) => ({ default: m.DatabaseObjects })),
+);
+const DatabaseOperations = lazy(() =>
+  import('./components/DatabaseOperations.js').then((m) => ({ default: m.DatabaseOperations })),
+);
+const GlobalSearch = lazy(() =>
+  import('./components/GlobalSearch.js').then((m) => ({ default: m.GlobalSearch })),
+);
+const ImportExportModal = lazy(() =>
+  import('./components/ImportExportModal.js').then((m) => ({ default: m.ImportExportModal })),
+);
+const SchemaDesigner = lazy(() =>
+  import('./components/SchemaDesigner.js').then((m) => ({ default: m.SchemaDesigner })),
+);
+const ServerAndDiffTools = lazy(() =>
+  import('./components/ServerAndDiffTools.js').then((m) => ({ default: m.ServerAndDiffTools })),
+);
+const SqlWorkspace = lazy(() =>
+  import('./components/SqlWorkspace.js').then((m) => ({ default: m.SqlWorkspace })),
+);
+const CreateTablePage = lazy(() =>
+  import('./components/TableBuilder.js').then((m) => ({ default: m.CreateTablePage })),
+);
+const SchemaView = lazy(() =>
+  import('./components/TableBuilder.js').then((m) => ({ default: m.SchemaView })),
+);
+const UserManager = lazy(() =>
+  import('./components/UserManager.js').then((m) => ({ default: m.UserManager })),
+);
+
+function LazyFallback() {
+  return (
+    <div className="flex min-h-[240px] w-full items-center justify-center p-8 text-xs text-[var(--color-muted-foreground)]">
+      Memuat modul antarmuka...
+    </div>
+  );
+}
 
 export function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -113,37 +155,45 @@ export function App() {
   }, [connection, selectedDb, loadTables]);
 
   if (isDesktopApp || forceEnvMode) {
-    return <EnvironmentManager />;
+    return (
+      <Suspense fallback={<LazyFallback />}>
+        <EnvironmentManager theme={theme} onToggleTheme={toggleTheme} />
+      </Suspense>
+    );
   }
 
   if (guideOpen) {
     return (
-      <GuidePage
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        isConnected={!!connection}
-        onBack={() => setGuideOpen(false)}
-        onJumpToTab={
-          connection
-            ? (tab) => {
-                setSelectedTable('');
-                setActiveTab(tab);
-                setGuideOpen(false);
-              }
-            : undefined
-        }
-      />
+      <Suspense fallback={<LazyFallback />}>
+        <GuidePage
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          isConnected={!!connection}
+          onBack={() => setGuideOpen(false)}
+          onJumpToTab={
+            connection
+              ? (tab) => {
+                  setSelectedTable('');
+                  setActiveTab(tab);
+                  setGuideOpen(false);
+                }
+              : undefined
+          }
+        />
+      </Suspense>
     );
   }
 
   if (!connection) {
     return (
-      <ConnectionPage
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onConnected={(conn) => setConnection(conn)}
-        onOpenGuide={() => setGuideOpen(true)}
-      />
+      <Suspense fallback={<LazyFallback />}>
+        <ConnectionPage
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onConnected={(conn) => setConnection(conn)}
+          onOpenGuide={() => setGuideOpen(true)}
+        />
+      </Suspense>
     );
   }
 
@@ -158,7 +208,7 @@ export function App() {
   };
 
   return (
-    <>
+    <Suspense fallback={<LazyFallback />}>
       <WorkspaceLayout
         connection={connection}
         databases={databases}
@@ -485,6 +535,6 @@ export function App() {
           if (selectedDb) void loadTables(connection.id, selectedDb);
         }}
       />
-    </>
+    </Suspense>
   );
 }
