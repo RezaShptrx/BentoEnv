@@ -45,9 +45,36 @@ jobs:
             "$hash  $($file.Name)"
           }
           $lines | Set-Content -Path "apps/desktop/release/SHA256SUMS.txt" -Encoding utf8
+      - name: Extract Release Notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart('v')
+          $lines = Get-Content -Path "CHANGELOG.md" -Encoding utf8
+          $escaped = [regex]::Escape($ver)
+          $inSection = $false
+          $body = @()
+          foreach ($line in $lines) {
+            if ($line -match "^##\s+\[$escaped\]") {
+              $inSection = $true
+              continue
+            }
+            if ($inSection -and $line -match "^##\s+\[") {
+              break
+            }
+            if ($inSection) {
+              $body += $line
+            }
+          }
+          $text = ($body -join "`n").Trim()
+          if (-not $text) {
+            $text = "## What's New in $tag`n`nSee CHANGELOG.md for details."
+          }
+          Set-Content -Path "release_notes.md" -Value $text -Encoding utf8
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          body_path: release_notes.md
           files: |
             apps/desktop/release/BentoEnv *.exe
             apps/desktop/release/*.blockmap
