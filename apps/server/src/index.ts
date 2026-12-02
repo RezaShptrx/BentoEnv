@@ -18,4 +18,7 @@ process.once('SIGTERM', () => void shutdown());
 
 serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, () => {
   console.log(`BentoEnv Server berjalan di http://127.0.0.1:${port}`);
+  void envManager.runAutoStart().catch((err) => {
+    console.warn('Auto-start service BentoEnv gagal sebagian:', err);
+  });
 });

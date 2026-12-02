@@ -1,3 +1,4 @@
+import { BentoEnvManager } from '@simpledb/env-manager';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,7 +9,11 @@ const dirs: string[] = [];
 
 afterEach(() => {
   while (dirs.length > 0) {
-    fs.rmSync(dirs.pop()!, { recursive: true, force: true });
+    try {
+      fs.rmSync(dirs.pop()!, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+    } catch {
+      // Ignore Windows handle release lag in tmp cleanup
+    }
   }
 });
 
@@ -19,14 +24,21 @@ describe('BentoEnv /api/env routes', () => {
 
     const app = createServerApp({
       dataDir: path.join(tmpDir, 'db'),
-      envHomeDir: path.join(tmpDir, 'env'),
+      envManager: new BentoEnvManager(path.join(tmpDir, 'env'), { skipSystemScan: true }),
     });
 
     const stRes = await app.request('/api/env/status');
     expect(stRes.status).toBe(200);
-    const stJson = (await stRes.json()) as { services: unknown[]; homeDir: string };
-    expect(stJson.services.length).toBe(7);
+    const stJson = (await stRes.json()) as {
+      services: unknown[];
+      homeDir: string;
+      stackPresets: unknown[];
+      sslStatus: { caCertPath: string };
+    };
+    expect(stJson.services.length).toBe(10);
     expect(stJson.homeDir).toBe(path.join(tmpDir, 'env'));
+    expect(stJson.stackPresets.length).toBeGreaterThanOrEqual(3);
+    expect(stJson.sslStatus.caCertPath).toContain('bentoenv-root-ca.crt');
 
     const patchRes = await app.request('/api/env/settings', {
       method: 'PATCH',
@@ -68,6 +80,35 @@ describe('BentoEnv /api/env routes', () => {
       }),
     });
     expect(badDomainRes.status).toBe(400);
+
+    const sslToggleRes = await app.request(`/api/env/sites/${siteJson.site.id}/ssl`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: true }),
+    });
+    expect(sslToggleRes.status).toBe(200);
+    const sslJson = (await sslToggleRes.json()) as {
+      site: { sslEnabled: boolean };
+      sslStatus: { exists: boolean };
+    };
+    expect(sslJson.site.sslEnabled).toBe(true);
+    expect(sslJson.sslStatus.exists).toBe(true);
+
+    const stackRes = await app.request('/api/env/stack/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modules: ['mysql', 'redis'] }),
+    });
+    expect(stackRes.status).toBe(200);
+    const stackJson = (await stackRes.json()) as { skipped: Array<{ moduleId: string }> };
+    expect(stackJson.skipped.map((s) => s.moduleId)).toEqual(['mysql', 'redis']);
+
+    const badEngineRes = await app.request('/api/env/db/databases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ engine: 'sqlite', version: '1.0' }),
+    });
+    expect(badEngineRes.status).toBe(400);
 
     const delSiteRes = await app.request(`/api/env/sites/${siteJson.site.id}`, {
       method: 'DELETE',

@@ -1,6 +1,7 @@
 import type {
   BentoEnvManager,
   BentoSettings,
+  DbMigrationRequest,
   StackModuleId,
   StartServiceOptions,
   VHostSiteConfig,
@@ -12,8 +13,11 @@ const ALLOWED_MODULES = new Set<StackModuleId>([
   'mysql',
   'mariadb',
   'postgres',
+  'redis',
+  'mailpit',
   'nodejs',
   'php',
+  'composer',
   'nginx',
   'apache',
 ]);
@@ -31,7 +35,10 @@ export function registerEnvRoutes(
   connectionManager: ConnectionManager,
 ): void {
   app.get('/api/env/status', async (c) => {
-    const services = await envManager.listServiceStatuses();
+    const [services, sslStatus] = await Promise.all([
+      envManager.listServiceStatuses(),
+      envManager.getSslStatus(),
+    ]);
     return c.json({
       homeDir: envManager.paths.homeDir,
       activeBinDir: envManager.paths.activeBinDir,
@@ -39,6 +46,8 @@ export function registerEnvRoutes(
       services,
       downloads: envManager.getDownloadJobs(),
       sites: envManager.listSites(),
+      sslStatus,
+      stackPresets: envManager.getStackPresets(),
     });
   });
 
@@ -254,5 +263,202 @@ export function registerEnvRoutes(
   app.delete('/api/env/sites/:id', async (c) => {
     await envManager.deleteSite(c.req.param('id'));
     return c.json({ ok: true });
+  });
+
+  app.post('/api/env/sites/:id/ssl', async (c) => {
+    try {
+      const { enabled } = (await c.req.json()) as { enabled: boolean };
+      const site = await envManager.toggleSiteSsl(c.req.param('id'), Boolean(enabled));
+      const sslStatus = await envManager.getSslStatus();
+      return c.json({ site, sslStatus });
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_SSL_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Pastikan site valid.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
+  });
+
+  app.get('/api/env/ssl/status', async (c) => {
+    return c.json({ sslStatus: await envManager.getSslStatus() });
+  });
+
+  app.post('/api/env/ssl/trust-ca', async (c) => {
+    try {
+      const sslStatus = await envManager.trustRootCa();
+      return c.json({ sslStatus });
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_CA_TRUST_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Periksa izin penyimpanan sertifikat Windows CurrentUser.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
+  });
+
+  app.get('/api/env/modules/:id/config', async (c) => {
+    try {
+      const moduleId = assertModuleId(c.req.param('id'));
+      const config = await envManager.getModuleConfig(moduleId);
+      return c.json({ config });
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_CONFIG_READ_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Pastikan modul sudah terpasang.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
+  });
+
+  app.put('/api/env/modules/:id/config', async (c) => {
+    try {
+      const moduleId = assertModuleId(c.req.param('id'));
+      const { content } = (await c.req.json()) as { content: string };
+      const config = await envManager.saveModuleConfig(moduleId, content);
+      return c.json({ config });
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_CONFIG_WRITE_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Periksa format file konfigurasi.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
+  });
+
+  app.get('/api/env/php/extensions', async (c) => {
+    try {
+      const extensions = await envManager.listPhpExtensions();
+      return c.json({ extensions });
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_PHP_EXT_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Pastikan PHP sudah terpasang.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
+  });
+
+  app.post('/api/env/php/extensions', async (c) => {
+    try {
+      const { name, enabled } = (await c.req.json()) as { name: string; enabled: boolean };
+      const extensions = await envManager.setPhpExtension(name, Boolean(enabled));
+      return c.json({ extensions });
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_PHP_EXT_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Pastikan nama ekstensi valid dan PHP sudah terpasang.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
+  });
+
+  app.post('/api/env/stack/start', async (c) => {
+    try {
+      const { modules, resolution } = (await c.req.json()) as {
+        modules: StackModuleId[];
+        resolution?: 'takeover' | 'shift';
+      };
+      const validModules = Array.isArray(modules) ? modules.map((m) => assertModuleId(m)) : [];
+      const outcome = await envManager.startStack(validModules, resolution);
+      return c.json(outcome);
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_STACK_START_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Periksa daftar modul stack yang dipilih.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
+  });
+
+  app.post('/api/env/db/databases', async (c) => {
+    try {
+      const { engine, version } = (await c.req.json()) as {
+        engine: 'mysql' | 'mariadb' | 'postgres';
+        version: string;
+      };
+      if (!['mysql', 'mariadb', 'postgres'].includes(engine)) {
+        throw new Error(`Engine tidak mendukung migrasi: ${String(engine)}`);
+      }
+      const databases = await envManager.listDatabasesForVersion(engine, version);
+      return c.json({ databases });
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_DB_LIST_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Pastikan versi database sumber terpasang dan dapat dijalankan.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
+  });
+
+  app.post('/api/env/db/migrate', async (c) => {
+    try {
+      const body = (await c.req.json()) as DbMigrationRequest;
+      if (!['mysql', 'mariadb', 'postgres'].includes(body.engine)) {
+        throw new Error(`Engine tidak mendukung migrasi: ${String(body.engine)}`);
+      }
+      const result = await envManager.migrateDatabasesBetweenVersions(body);
+      return c.json(result);
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_DB_MIGRATE_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Periksa log masing-masing versi database.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
   });
 }
