@@ -1,6 +1,6 @@
 {
   "name": "@bentoenv/desktop",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "BentoEnv — Database Client & Local Environment Stack Manager",
   "homepage": "https://github.com/RezaShptrx/BentoEnv#readme",
   "repository": {

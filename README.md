@@ -43,17 +43,20 @@ Traditional local server bundles lock you into fixed PHP/MySQL versions and bund
 ## Features
 
 ### Desktop Environment & Stack Manager (Electron + Tray)
-- **7 Supported Stack Modules**: **MySQL**, **MariaDB**, **PostgreSQL**, **Nginx**, **Apache HTTPD**, **PHP (FastCGI)**, and **Node.js**.
-- **1-Click Multi-Version Installer**: Ships with a verified multi-version catalog (`registry/manifest.json`) synced automatically from official upstream releases (`dev.mysql.com`, MariaDB REST API, `nodejs.org`, `windows.php.net`, `nginx.org`, EnterpriseDB/Scoop, Apache Lounge). Click **Cek Update Versi** anytime to fetch new releases directly.
+- **10 Supported Stack Modules**: **MySQL**, **MariaDB**, **PostgreSQL**, **Redis**, **Mailpit** (`:8025` Webmail), **Nginx**, **Apache HTTPD**, **PHP (FastCGI)**, **Composer**, and **Node.js**.
+- **1-Click Stack Presets & Auto-Start**: Launch **LEMP**, **LAMP**, **Node + PostgreSQL**, or **Full Web Stack** in one click, or enable background auto-start on launch.
+- **1-Click Multi-Version Installer**: Ships with a verified multi-version catalog (`registry/manifest.json`) synced automatically from official upstream releases (`dev.mysql.com`, MariaDB REST API, `nodejs.org`, `windows.php.net`, `nginx.org`, EnterpriseDB/Scoop, Apache Lounge, Redis, Mailpit, Composer). Click **Refresh** anytime to fetch new releases directly.
+- **In-App Config Editor & PHP Extensions**: Edit `php.ini`, `my.ini`, `postgresql.conf`, `nginx.main.conf`, and `httpd.main.conf` directly, and toggle PHP extensions (`pdo_mysql`, `gd`, `intl`, `zip`, `opcache`, etc.) via checkboxes.
+- **Database Version Migration Wizard**: Safely dump & restore user databases when upgrading across isolated `major.minor` branches for MySQL, MariaDB, or PostgreSQL.
 - **Strict Per-Version Isolation**:
   - Binaries stored under `~/.bentoenv/bin/<module>/<version>/`
   - Database `datadir` isolated by engine & major branch under `~/.bentoenv/data/<engine>/<major.minor>/` (safe switching between MySQL 8.0, 8.4, 9.x, 26.x, and MariaDB)
 - **Port Conflict & Priority Resolver**:
-  - Detects processes or Windows Services (`MySQL80`, `W3SVC`, etc.) holding ports `80`, `443`, `3306`, or `5432` via `Get-NetTCPConnection`.
+  - Detects processes or Windows Services (`MySQL80`, `W3SVC`, etc.) holding ports `80`, `443`, `3306`, `5432`, or `6379` directly without slow external spawns.
   - Choose between **Confirm Takeover** (explicit UAC prompt when needed), **Auto-Takeover**, or **Auto-Shift Port** (moves to the next free port and syncs DB connection settings).
-- **Windows User PATH Priority**: Prepends `~/.bentoenv/bin/active` `.cmd` shims to the User `PATH` with one toggle, letting `php`, `node`, `mysql`, and `psql` switch versions globally without Admin privileges.
-- **System Tray Background Lifecycle**: Closing the window minimizes to the Windows System Tray while keeping databases and web servers alive, with **Quit All Services & Exit** for clean shutdown.
-- **Virtual Host Manager (`.test`)**: Generates Nginx/Apache vhosts (`php`, `static`, `node_proxy`) and manages reversible `# BEGIN BENTOENV MANAGED HOSTS` blocks in the Windows `hosts` file.
+- **Windows User PATH Priority**: Prepends `~/.bentoenv/bin/active` `.cmd` shims (`php`, `composer`, `node`, `mysql`, `psql`, `redis-cli`, `mailpit`) to User `PATH` with one toggle without Admin privileges.
+- **System Tray Background Lifecycle & Built-In Update Checker**: Closing the window minimizes to Windows System Tray while keeping services alive, plus automatic GitHub Release update checking with SHA-256 verification.
+- **Virtual Host Manager (`.test` + Local HTTPS)**: Generates Nginx/Apache vhosts (`php`, `static`, `node_proxy`), manages `# BEGIN BENTOENV MANAGED HOSTS` in Windows `hosts`, and issues local SAN SSL certs signed by a 1-click **BentoEnv Local Root CA** (`CurrentUser\Root`).
 
 ### Browser Database Client (`MySQL`, `MariaDB`, `PostgreSQL`, `SQLite`)
 - **Full-Page Schema Builder & Alter Table**: phpMyAdmin-style full-page table creation, multi-column alter, column position move (`FIRST` / `AFTER`), indexes (`PRIMARY`, `UNIQUE`, `INDEX`, `FULLTEXT`, `SPATIAL`), collations, attributes, comments, and Foreign Key relations.
@@ -189,9 +192,9 @@ See [SECURITY.md](./SECURITY.md) for reporting vulnerabilities.
 ## Roadmap
 
 - [ ] Code signing configuration for Windows installer releases
-- [ ] Built-in DB data migration wizard UI (SQL dump & restore between MySQL/MariaDB/PostgreSQL versions)
+- [x] Built-in DB data migration wizard UI (SQL dump & restore between MySQL/MariaDB/PostgreSQL versions)
 - [ ] macOS (`darwin-arm64`) and Linux (`linux-x64`) manifest & service manager support
-- [ ] Local self-signed Root CA & HTTPS `.test` vhost automation
+- [x] Local self-signed Root CA & HTTPS `.test` vhost automation
 
 ---
 
