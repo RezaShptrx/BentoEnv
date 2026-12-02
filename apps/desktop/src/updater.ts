@@ -144,6 +144,10 @@ export function sanitizeExecutableFileName(name: string): string {
   return base;
 }
 
+function normalizeChecksumAssetName(name: string): string {
+  return path.basename(name.trim()).toLowerCase().replace(/[\s_]+/g, '.');
+}
+
 export function parseSha256Sums(content: string): Map<string, string> {
   const map = new Map<string, string>();
   const cleaned = content.replace(/^\uFEFF/, '');
@@ -155,6 +159,8 @@ export function parseSha256Sums(content: string): Map<string, string> {
     const hash = match[1].toLowerCase();
     const fileName = path.basename(match[2].trim());
     map.set(fileName.toLowerCase(), hash);
+    // GitHub Releases normalizes spaces in uploaded filenames to dots.
+    map.set(normalizeChecksumAssetName(fileName), hash);
   }
   return map;
 }
@@ -335,7 +341,8 @@ export async function downloadVerifiedReleaseAsset(options: {
         };
       }
       const sums = parseSha256Sums(await sumRes.text());
-      expectedSha256 = sums.get(fileName.toLowerCase());
+      expectedSha256 =
+        sums.get(fileName.toLowerCase()) ?? sums.get(normalizeChecksumAssetName(fileName));
       if (!expectedSha256) {
         return {
           ok: false,

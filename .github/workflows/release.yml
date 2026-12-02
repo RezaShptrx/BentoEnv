@@ -42,7 +42,8 @@ jobs:
             Sort-Object Name
           $lines = foreach ($file in $files) {
             $hash = (Get-FileHash -Path $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $($file.Name)"
+            $releaseAssetName = $file.Name -replace ' ', '.'
+            "$hash  $releaseAssetName"
           }
           $lines | Set-Content -Path "apps/desktop/release/SHA256SUMS.txt" -Encoding utf8
       - name: Extract Release Notes from CHANGELOG.md

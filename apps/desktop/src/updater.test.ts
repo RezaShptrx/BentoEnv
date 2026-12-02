@@ -70,10 +70,11 @@ describe('desktop updater helpers', () => {
   it('parses SHA256SUMS.txt with spaces, BOM, and asterisk markers', () => {
     const sums = parseSha256Sums(
       '\uFEFF' +
-        'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA  BentoEnv.Setup.0.2.0.exe\r\n' +
-        'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *BentoEnv.0.2.0.exe\n',
+        'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA  BentoEnv Setup 0.2.0.exe\r\n' +
+        'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *BentoEnv 0.2.0.exe\n',
     );
     expect(sums.get('bentoenv.setup.0.2.0.exe')).toBe('a'.repeat(64));
+    expect(sums.get('bentoenv setup 0.2.0.exe')).toBe('a'.repeat(64));
     expect(sums.get('bentoenv.0.2.0.exe')).toBe('b'.repeat(64));
   });
 
