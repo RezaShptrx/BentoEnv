@@ -2,12 +2,15 @@ export type StackModuleId =
   | 'mysql'
   | 'mariadb'
   | 'postgres'
+  | 'redis'
+  | 'mailpit'
   | 'nodejs'
   | 'php'
+  | 'composer'
   | 'nginx'
   | 'apache';
 
-export type ModuleCategory = 'database' | 'runtime' | 'webserver';
+export type ModuleCategory = 'database' | 'cache' | 'runtime' | 'webserver' | 'devtools';
 
 export type PortPriorityPolicy = 'confirm_takeover' | 'auto_takeover' | 'auto_shift';
 
@@ -19,7 +22,7 @@ export interface ManifestVersionEntry {
   sha256?: string;
   md5?: string;
   sizeBytes?: number;
-  archiveType: 'zip' | 'tar.gz' | '7z';
+  archiveType: 'zip' | 'tar.gz' | '7z' | 'phar';
   binarySubPath?: string;
   isLts?: boolean;
   releasedAt?: string;
@@ -96,6 +99,8 @@ export interface BentoSettings {
   pathPriorityEnabled: boolean;
   minimizeToTray: boolean;
   customPorts: Partial<Record<StackModuleId, number>>;
+  autoStartOnLaunch: boolean;
+  autoStartModules: StackModuleId[];
 }
 
 export interface VHostSiteConfig {
@@ -110,6 +115,61 @@ export interface VHostSiteConfig {
   useHostsFile: boolean;
   sslEnabled: boolean;
   createdAt: string;
+}
+
+export interface SslCaStatus {
+  exists: boolean;
+  trustedInWindows: boolean;
+  caCertPath: string;
+  subject: string;
+  expiresAt?: string;
+}
+
+export interface ModuleConfigPayload {
+  moduleId: StackModuleId;
+  filePath: string;
+  fileName: string;
+  content: string;
+  editable: boolean;
+  note?: string;
+}
+
+export interface PhpExtensionInfo {
+  name: string;
+  dllName: string;
+  enabled: boolean;
+  isZend: boolean;
+}
+
+export interface StackPresetDefinition {
+  id: string;
+  name: string;
+  description: string;
+  modules: StackModuleId[];
+}
+
+export interface StackStartOutcome {
+  started: StackModuleId[];
+  skipped: Array<{ moduleId: StackModuleId; reason: string }>;
+  conflicts: Array<{ moduleId: StackModuleId; conflict: PortConflictInfo }>;
+  failed: Array<{ moduleId: StackModuleId; error: string }>;
+}
+
+export interface DbMigrationRequest {
+  engine: 'mysql' | 'mariadb' | 'postgres';
+  sourceVersion: string;
+  targetVersion: string;
+  databases?: string[];
+}
+
+export interface DbMigrationResult {
+  ok: boolean;
+  engine: 'mysql' | 'mariadb' | 'postgres';
+  sourceVersion: string;
+  targetVersion: string;
+  migratedDatabases: string[];
+  skippedDatabases: string[];
+  message: string;
 }
 
 export interface StartServiceOptions {

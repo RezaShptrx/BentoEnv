@@ -48,6 +48,30 @@ export class BentoPaths {
     return path.join(this.homeDir, 'certs');
   }
 
+  get sslSitesDir(): string {
+    return path.join(this.certsDir, 'sites');
+  }
+
+  get rootCaCertFile(): string {
+    return path.join(this.certsDir, 'bentoenv-root-ca.crt');
+  }
+
+  get rootCaKeyFile(): string {
+    return path.join(this.certsDir, 'bentoenv-root-ca.key');
+  }
+
+  siteCertFiles(domain: string): { certFile: string; keyFile: string } {
+    const safe = assertSafeSegment(domain.toLowerCase(), 'Domain');
+    return {
+      certFile: path.join(this.sslSitesDir, `${safe}.crt`),
+      keyFile: path.join(this.sslSitesDir, `${safe}.key`),
+    };
+  }
+
+  get tmpDir(): string {
+    return path.join(this.homeDir, 'tmp');
+  }
+
   get cacheDir(): string {
     return path.join(this.homeDir, 'cache');
   }
@@ -102,6 +126,8 @@ export class BentoPaths {
       this.pidsDir,
       this.sitesDir,
       this.certsDir,
+      this.sslSitesDir,
+      this.tmpDir,
       this.cacheDir,
       this.downloadsDir,
     ]) {

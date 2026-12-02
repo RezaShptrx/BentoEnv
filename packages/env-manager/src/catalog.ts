@@ -1,15 +1,11 @@
-import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import type {
   BentoManifest,
   InstalledVersionRecord,
   ModuleDefinition,
   StackModuleId,
 } from './types.js';
-
-const execFileAsync = promisify(execFile);
 
 export const DEFAULT_MANIFEST_MODULES: ModuleDefinition[] = [
   {
@@ -43,6 +39,26 @@ export const DEFAULT_MANIFEST_MODULES: ModuleDefinition[] = [
     versions: [],
   },
   {
+    id: 'redis',
+    name: 'Redis',
+    category: 'cache',
+    description: 'In-memory key-value store & cache cepat untuk session dan queue.',
+    defaultPort: 6379,
+    isServiceDaemon: true,
+    cliBinaries: ['redis-cli', 'redis-server'],
+    versions: [],
+  },
+  {
+    id: 'mailpit',
+    name: 'Mailpit',
+    category: 'devtools',
+    description: 'SMTP test server & penangkap email lokal dengan Web UI (:8025).',
+    defaultPort: 1025,
+    isServiceDaemon: true,
+    cliBinaries: ['mailpit'],
+    versions: [],
+  },
+  {
     id: 'nodejs',
     name: 'Node.js',
     category: 'runtime',
@@ -60,6 +76,16 @@ export const DEFAULT_MANIFEST_MODULES: ModuleDefinition[] = [
     defaultPort: 9000,
     isServiceDaemon: true,
     cliBinaries: ['php'],
+    versions: [],
+  },
+  {
+    id: 'composer',
+    name: 'Composer',
+    category: 'devtools',
+    description: 'Dependency manager PHP (composer.phar) terhubung otomatis ke PHP aktif.',
+    defaultPort: null,
+    isServiceDaemon: false,
+    cliBinaries: ['composer'],
     versions: [],
   },
   {
@@ -141,6 +167,14 @@ const WINDOWS_DETECT_CANDIDATES: Record<StackModuleId, { exeNames: string[]; ext
       'C:\\Program Files\\PostgreSQL\\16\\bin',
     ],
   },
+  redis: {
+    exeNames: ['redis-server.exe'],
+    extraDirs: ['C:\\Program Files\\Redis', 'C:\\laragon\\bin\\redis'],
+  },
+  mailpit: {
+    exeNames: ['mailpit.exe'],
+    extraDirs: ['C:\\laragon\\bin\\mailpit'],
+  },
   nodejs: {
     exeNames: ['node.exe'],
     extraDirs: ['C:\\Program Files\\nodejs'],
@@ -148,6 +182,10 @@ const WINDOWS_DETECT_CANDIDATES: Record<StackModuleId, { exeNames: string[]; ext
   php: {
     exeNames: ['php-cgi.exe', 'php.exe'],
     extraDirs: ['C:\\xampp\\php', 'C:\\laragon\\bin\\php'],
+  },
+  composer: {
+    exeNames: ['composer.phar', 'composer.bat'],
+    extraDirs: ['C:\\ProgramData\\ComposerSetup\\bin', 'C:\\laragon\\bin\\composer'],
   },
   nginx: {
     exeNames: ['nginx.exe'],
@@ -161,26 +199,26 @@ const WINDOWS_DETECT_CANDIDATES: Record<StackModuleId, { exeNames: string[]; ext
 
 export async function detectSystemBinaries(): Promise<InstalledVersionRecord[]> {
   if (process.platform !== 'win32') return [];
+
+  const pathDirs = (process.env.PATH ?? '')
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
   const found: InstalledVersionRecord[] = [];
   const seenExes = new Set<string>();
 
   for (const mod of DEFAULT_MANIFEST_MODULES) {
     const spec = WINDOWS_DETECT_CANDIDATES[mod.id];
+    const searchDirs = [...pathDirs, ...spec.extraDirs];
     const candidates: string[] = [];
 
     for (const exe of spec.exeNames) {
-      try {
-        const { stdout } = await execFileAsync('where.exe', [exe], { timeout: 2500 });
-        for (const line of stdout.split(/\r?\n/)) {
-          const trimmed = line.trim();
-          if (trimmed && fs.existsSync(trimmed)) candidates.push(trimmed);
-        }
-      } catch {
-        // Tidak ada di PATH
-      }
-      for (const dir of spec.extraDirs) {
+      for (const dir of searchDirs) {
         const full = path.join(dir, exe);
-        if (fs.existsSync(full)) candidates.push(full);
+        if (fs.existsSync(full)) {
+          candidates.push(full);
+        }
       }
     }
 

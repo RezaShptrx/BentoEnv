@@ -4,7 +4,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { createBaseManifest, DEFAULT_MANIFEST_MODULES, detectSystemBinaries, validateBentoManifest } from './catalog.js';
+import {
+  ensurePhpIniExists,
+  listPhpExtensionsForDir,
+  readModuleConfig,
+  togglePhpExtensionInDir,
+  writeModuleConfig,
+} from './config-editor.js';
 import { ensureDbInitialized, findExe } from './db-bootstrapper.js';
+import {
+  createTempDumpFilePath,
+  dumpDatabasesToFile,
+  listDatabasesFromRunningServer,
+  restoreDatabasesFromFile,
+} from './db-migrator.js';
 import { downloadAndInstallArchive } from './downloader.js';
 import { fetchLiveOfficialManifest } from './live-manifest.js';
 import { syncWindowsUserPath, writeCommandShims } from './path-manager.js';
@@ -15,13 +28,25 @@ import {
   findAvailablePort,
   releasePortConflict,
 } from './port-manager.js';
+import {
+  ensureSiteCertificate,
+  getSslCaStatus,
+  installRootCaInWindows,
+} from './ssl-manager.js';
 import type {
   BentoManifest,
   BentoSettings,
+  DbMigrationRequest,
+  DbMigrationResult,
   DownloadJobState,
   InstalledVersionRecord,
+  ModuleConfigPayload,
+  PhpExtensionInfo,
   ServiceStatusInfo,
+  SslCaStatus,
   StackModuleId,
+  StackPresetDefinition,
+  StackStartOutcome,
   StartServiceOptions,
   StartServiceOutcome,
   VHostSiteConfig,
@@ -57,14 +82,46 @@ const DEFAULT_SETTINGS: BentoSettings = {
   pathPriorityEnabled: false,
   minimizeToTray: true,
   customPorts: {},
+  autoStartOnLaunch: false,
+  autoStartModules: [],
 };
+
+export const STACK_PRESETS: StackPresetDefinition[] = [
+  {
+    id: 'lemp',
+    name: 'LEMP Stack',
+    description: 'Nginx + PHP FastCGI + MySQL',
+    modules: ['mysql', 'php', 'nginx'],
+  },
+  {
+    id: 'lamp',
+    name: 'LAMP Stack',
+    description: 'Apache HTTPD + PHP FastCGI + MySQL',
+    modules: ['mysql', 'php', 'apache'],
+  },
+  {
+    id: 'node-pg',
+    name: 'Node + PostgreSQL',
+    description: 'PostgreSQL + Redis untuk aplikasi Node.js',
+    modules: ['postgres', 'redis'],
+  },
+  {
+    id: 'full-dev',
+    name: 'Full Web Stack',
+    description: 'MySQL + Redis + Mailpit + PHP + Nginx',
+    modules: ['mysql', 'redis', 'mailpit', 'php', 'nginx'],
+  },
+];
 
 const MODULE_EXE_MAP: Record<StackModuleId, string[]> = {
   mysql: ['bin/mysqld.exe', 'mysqld.exe'],
   mariadb: ['bin/mariadbd.exe', 'bin/mysqld.exe', 'mariadbd.exe'],
   postgres: ['bin/postgres.exe', 'postgres.exe'],
+  redis: ['redis-server.exe', 'bin/redis-server.exe'],
+  mailpit: ['mailpit.exe'],
   nodejs: ['node.exe', 'bin/node'],
   php: ['php-cgi.exe', 'php.exe'],
+  composer: ['composer.phar', 'composer.bat'],
   nginx: ['nginx.exe', 'sbin/nginx'],
   apache: ['bin/httpd.exe', 'httpd.exe', 'Apache24/bin/httpd.exe'],
 };
@@ -83,6 +140,13 @@ const MODULE_SHIM_MAP: Record<StackModuleId, Record<string, string[]>> = {
     psql: ['bin/psql.exe'],
     pg_dump: ['bin/pg_dump.exe'],
   },
+  redis: {
+    'redis-cli': ['redis-cli.exe', 'bin/redis-cli.exe'],
+    'redis-server': ['redis-server.exe', 'bin/redis-server.exe'],
+  },
+  mailpit: {
+    mailpit: ['mailpit.exe'],
+  },
   nodejs: {
     node: ['node.exe'],
     npm: ['npm.cmd'],
@@ -90,6 +154,9 @@ const MODULE_SHIM_MAP: Record<StackModuleId, Record<string, string[]>> = {
   },
   php: {
     php: ['php.exe'],
+  },
+  composer: {
+    composer: ['composer.cmd', 'composer.bat'],
   },
   nginx: {
     nginx: ['nginx.exe'],
@@ -105,15 +172,17 @@ export class BentoEnvManager {
   private readonly lastErrors = new Map<StackModuleId, string>();
   private readonly downloads = new Map<string, DownloadJobState>();
   private systemDetectedCache: InstalledVersionRecord[] | null = null;
+  private readonly skipSystemScan: boolean;
 
-  constructor(homeDir?: string) {
+  constructor(homeDir?: string, opts: { skipSystemScan?: boolean } = {}) {
     this.paths = new BentoPaths(homeDir);
     this.paths.ensureBaseDirs();
+    this.skipSystemScan = Boolean(opts.skipSystemScan || process.env.BENTOENV_SKIP_SYSTEM_SCAN === '1');
   }
 
   getSettings(): BentoSettings {
     if (!fs.existsSync(this.paths.settingsFile)) {
-      return { ...DEFAULT_SETTINGS, customPorts: {} };
+      return { ...DEFAULT_SETTINGS, customPorts: {}, autoStartModules: [] };
     }
     try {
       const parsed = JSON.parse(fs.readFileSync(this.paths.settingsFile, 'utf8')) as Partial<BentoSettings>;
@@ -121,9 +190,10 @@ export class BentoEnvManager {
         ...DEFAULT_SETTINGS,
         ...parsed,
         customPorts: { ...(parsed.customPorts ?? {}) },
+        autoStartModules: Array.isArray(parsed.autoStartModules) ? [...parsed.autoStartModules] : [],
       };
     } catch {
-      return { ...DEFAULT_SETTINGS, customPorts: {} };
+      return { ...DEFAULT_SETTINGS, customPorts: {}, autoStartModules: [] };
     }
   }
 
@@ -133,6 +203,8 @@ export class BentoEnvManager {
       ...prev,
       ...patch,
       customPorts: { ...prev.customPorts, ...(patch.customPorts ?? {}) },
+      autoStartModules:
+        patch.autoStartModules !== undefined ? [...patch.autoStartModules] : [...prev.autoStartModules],
     };
     fs.writeFileSync(this.paths.settingsFile, JSON.stringify(next, null, 2), 'utf8');
 
@@ -220,7 +292,9 @@ export class BentoEnvManager {
       fs.writeFileSync(this.paths.manifestCacheFile, JSON.stringify(manifest, null, 2), 'utf8');
     }
 
-    if (!this.systemDetectedCache || forceRefresh) {
+    if (this.skipSystemScan) {
+      this.systemDetectedCache = [];
+    } else if (!this.systemDetectedCache || forceRefresh) {
       this.systemDetectedCache = await detectSystemBinaries();
     }
 
@@ -325,13 +399,19 @@ export class BentoEnvManager {
     this.downloads.set(jobId, job);
 
     const targetDir = this.paths.moduleVersionDir(moduleId, version);
-    const ext = entry.archiveType === 'zip' ? '.zip' : '.tar.gz';
+    const ext =
+      entry.archiveType === 'zip'
+        ? '.zip'
+        : entry.archiveType === 'phar'
+          ? '.phar'
+          : '.tar.gz';
 
     void downloadAndInstallArchive({
       url: entry.downloadUrl,
       expectedSha256: entry.sha256,
       expectedMd5: entry.md5,
       expectedSizeBytes: entry.sizeBytes,
+      archiveType: entry.archiveType,
       downloadsDir: this.paths.downloadsDir,
       targetDir,
       archiveName: `${moduleId}-${version}${ext}`,
@@ -397,6 +477,22 @@ export class BentoEnvManager {
       }
     }
     writeCommandShims(this.paths.activeBinDir, moduleId, resolvedExes);
+
+    if (moduleId === 'composer' || moduleId === 'php') {
+      const composerVer = store.activeVersions.composer;
+      const composerRec = installed.find((v) => v.moduleId === 'composer' && v.version === composerVer);
+      if (composerRec) {
+        const pharPath = path.join(composerRec.installDir, 'composer.phar');
+        if (fs.existsSync(pharPath)) {
+          const phpVer = store.activeVersions.php;
+          const phpRec = installed.find((v) => v.moduleId === 'php' && v.version === phpVer);
+          const phpExe = phpRec ? path.join(phpRec.installDir, 'php.exe') : '';
+          const phpBin = phpExe && fs.existsSync(phpExe) ? `"${phpExe}"` : 'php';
+          const shimPath = path.join(this.paths.activeBinDir, 'composer.cmd');
+          fs.writeFileSync(shimPath, `@echo off\r\n${phpBin} "${pharPath}" %*\r\n`, 'utf8');
+        }
+      }
+    }
   }
 
   async uninstallModuleVersion(moduleId: StackModuleId, version: string): Promise<void> {
@@ -516,7 +612,15 @@ export class BentoEnvManager {
           ? ['-D', dataDir, '-p', String(assignedPort)]
           : [`--defaults-file=${configFile}`, `--port=${assignedPort}`];
     } else if (moduleId === 'php') {
-      args = ['-b', `127.0.0.1:${assignedPort}`];
+      const phpIni = ensurePhpIniExists(rec.installDir);
+      args = ['-c', phpIni, '-b', `127.0.0.1:${assignedPort}`];
+    } else if (moduleId === 'redis') {
+      const customRedisConf = path.join(this.paths.sitesDir, 'redis.main.conf');
+      args = fs.existsSync(customRedisConf)
+        ? [customRedisConf, '--port', String(assignedPort), '--bind', '127.0.0.1']
+        : ['--port', String(assignedPort), '--bind', '127.0.0.1'];
+    } else if (moduleId === 'mailpit') {
+      args = ['--smtp', `127.0.0.1:${assignedPort}`, '--listen', '127.0.0.1:8025'];
     } else if (moduleId === 'nginx') {
       fs.mkdirSync(path.join(rec.installDir, 'logs'), { recursive: true });
       fs.mkdirSync(path.join(rec.installDir, 'temp'), { recursive: true });
@@ -654,8 +758,7 @@ export class BentoEnvManager {
     sites.push(site);
     fs.writeFileSync(this.paths.sitesFile, JSON.stringify(sites, null, 2), 'utf8');
 
-    const confContent =
-      site.serverType === 'nginx' ? buildNginxVhostConfig(site) : buildApacheVhostConfig(site);
+    const confContent = this.buildSiteConfContent(site);
     fs.writeFileSync(
       path.join(this.paths.sitesDir, `${site.serverType}-${domain}.conf`),
       confContent,
@@ -666,6 +769,13 @@ export class BentoEnvManager {
       await syncWindowsHostsFile(sites);
     }
     return site;
+  }
+
+  private buildSiteConfContent(site: VHostSiteConfig): string {
+    const sslPaths = site.sslEnabled ? ensureSiteCertificate(this.paths, site.domain) : undefined;
+    return site.serverType === 'nginx'
+      ? buildNginxVhostConfig(site, this.getSettings().customPorts.php ?? 9000, sslPaths)
+      : buildApacheVhostConfig(site, sslPaths);
   }
 
   async deleteSite(id: string): Promise<void> {
@@ -738,7 +848,14 @@ export class BentoEnvManager {
       .replace(/^#\s*(LoadModule\s+rewrite_module\s+)/m, '$1')
       .replace(/^#\s*(LoadModule\s+proxy_module\s+)/m, '$1')
       .replace(/^#\s*(LoadModule\s+proxy_http_module\s+)/m, '$1')
-      .replace(/^#\s*(LoadModule\s+proxy_fcgi_module\s+)/m, '$1');
+      .replace(/^#\s*(LoadModule\s+proxy_fcgi_module\s+)/m, '$1')
+      .replace(/^#\s*(LoadModule\s+ssl_module\s+)/m, '$1')
+      .replace(/^#\s*(LoadModule\s+socache_shmcb_module\s+)/m, '$1');
+
+    const hasApacheSsl = this.listSites().some((s) => s.serverType === 'apache' && s.sslEnabled);
+    if (hasApacheSsl && !/^Listen\s+443\b/m.test(base)) {
+      base = base.replace(/^Listen\s+.+$/m, (line) => `${line}\nListen 443`);
+    }
 
     if (!/^IncludeOptional\s+.*apache-\*\.conf/m.test(base)) {
       base += `\n\nIncludeOptional "${sitesPattern}"\n`;
@@ -746,5 +863,268 @@ export class BentoEnvManager {
 
     fs.writeFileSync(confPath, base, 'utf8');
     return confPath;
+  }
+
+  // ---------- HTTPS Local Root CA & VHost SSL ----------
+
+  async getSslStatus(): Promise<SslCaStatus> {
+    return getSslCaStatus(this.paths);
+  }
+
+  async trustRootCa(): Promise<SslCaStatus> {
+    return installRootCaInWindows(this.paths);
+  }
+
+  async toggleSiteSsl(siteId: string, enable: boolean): Promise<VHostSiteConfig> {
+    const existing = this.listSites().find((s) => s.id === siteId);
+    if (!existing) {
+      throw new Error('Site Virtual Host tidak ditemukan.');
+    }
+    return this.saveSite({ ...existing, sslEnabled: enable });
+  }
+
+  // ---------- Config Editor & PHP Extensions ----------
+
+  private async resolveActiveRecord(moduleId: StackModuleId): Promise<InstalledVersionRecord | null> {
+    const { installed, activeVersions } = await this.getCatalog(false);
+    const list = installed.filter((v) => v.moduleId === moduleId);
+    const activeVer = activeVersions[moduleId] ?? list[0]?.version;
+    return list.find((v) => v.version === activeVer) ?? null;
+  }
+
+  async getModuleConfig(moduleId: StackModuleId): Promise<ModuleConfigPayload> {
+    const activeRecord = await this.resolveActiveRecord(moduleId);
+    return readModuleConfig({ moduleId, paths: this.paths, activeRecord });
+  }
+
+  async saveModuleConfig(moduleId: StackModuleId, content: string): Promise<ModuleConfigPayload> {
+    const activeRecord = await this.resolveActiveRecord(moduleId);
+    return writeModuleConfig({ moduleId, paths: this.paths, activeRecord, content });
+  }
+
+  async listPhpExtensions(): Promise<PhpExtensionInfo[]> {
+    const phpRec = await this.resolveActiveRecord('php');
+    if (!phpRec) {
+      throw new Error('Belum ada versi PHP yang terpasang.');
+    }
+    return listPhpExtensionsForDir(phpRec.installDir);
+  }
+
+  async setPhpExtension(extensionName: string, enabled: boolean): Promise<PhpExtensionInfo[]> {
+    const phpRec = await this.resolveActiveRecord('php');
+    if (!phpRec) {
+      throw new Error('Belum ada versi PHP yang terpasang.');
+    }
+    return togglePhpExtensionInDir(phpRec.installDir, extensionName, enabled);
+  }
+
+  // ---------- Stack Presets & Auto-Start ----------
+
+  getStackPresets(): StackPresetDefinition[] {
+    return STACK_PRESETS;
+  }
+
+  async startStack(
+    modules: StackModuleId[],
+    resolution?: 'takeover' | 'shift',
+  ): Promise<StackStartOutcome> {
+    const priorityOrder: StackModuleId[] = [
+      'mysql',
+      'mariadb',
+      'postgres',
+      'redis',
+      'mailpit',
+      'php',
+      'nginx',
+      'apache',
+    ];
+    const requested = new Set(modules);
+    const ordered = priorityOrder.filter((id) => requested.has(id));
+
+    const outcome: StackStartOutcome = {
+      started: [],
+      skipped: [],
+      conflicts: [],
+      failed: [],
+    };
+
+    const { installed } = await this.getCatalog(false);
+    for (const moduleId of ordered) {
+      const hasInstalled = installed.some((v) => v.moduleId === moduleId);
+      if (!hasInstalled) {
+        outcome.skipped.push({ moduleId, reason: 'Belum ada versi terpasang' });
+        continue;
+      }
+      try {
+        const res = await this.startService(moduleId, resolution ? { resolution } : {});
+        if (res.ok) {
+          outcome.started.push(moduleId);
+        } else if (res.conflict) {
+          outcome.conflicts.push({ moduleId, conflict: res.conflict });
+        }
+      } catch (err) {
+        outcome.failed.push({
+          moduleId,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
+    return outcome;
+  }
+
+  async runAutoStart(): Promise<StackStartOutcome | null> {
+    const settings = this.getSettings();
+    if (!settings.autoStartOnLaunch || settings.autoStartModules.length === 0) {
+      return null;
+    }
+    return this.startStack(settings.autoStartModules);
+  }
+
+  // ---------- Database Version Migration ----------
+
+  async listDatabasesForVersion(
+    engine: 'mysql' | 'mariadb' | 'postgres',
+    version: string,
+  ): Promise<string[]> {
+    const { installed } = await this.getCatalog(false);
+    const rec = installed.find((v) => v.moduleId === engine && v.version === version);
+    if (!rec) {
+      throw new Error(`Versi sumber ${engine}@${version} belum terpasang.`);
+    }
+
+    const wasRunning = this.running.get(engine);
+    if (wasRunning && wasRunning.version === version && wasRunning.port) {
+      return listDatabasesFromRunningServer({
+        engine,
+        installDir: rec.installDir,
+        port: wasRunning.port,
+      });
+    }
+
+    if (wasRunning) {
+      await this.stopService(engine);
+    }
+
+    const tempPort = await findAvailablePort(33100);
+    const startOutcome = await this.startService(engine, {
+      version,
+      port: tempPort,
+      resolution: 'shift',
+    });
+    if (!startOutcome.ok || !startOutcome.status?.port) {
+      throw new Error(`Gagal menyalakan sementara ${engine}@${version} untuk membaca daftar database.`);
+    }
+    try {
+      return await listDatabasesFromRunningServer({
+        engine,
+        installDir: rec.installDir,
+        port: startOutcome.status.port,
+      });
+    } finally {
+      await this.stopService(engine);
+    }
+  }
+
+  async migrateDatabasesBetweenVersions(req: DbMigrationRequest): Promise<DbMigrationResult> {
+    if (req.sourceVersion === req.targetVersion) {
+      throw new Error('Versi sumber dan versi tujuan tidak boleh sama.');
+    }
+
+    const { installed } = await this.getCatalog(false);
+    const sourceRec = installed.find((v) => v.moduleId === req.engine && v.version === req.sourceVersion);
+    const targetRec = installed.find((v) => v.moduleId === req.engine && v.version === req.targetVersion);
+    if (!sourceRec || !targetRec) {
+      throw new Error('Versi sumber dan tujuan harus sudah terpasang di BentoEnv.');
+    }
+
+    if (this.running.has(req.engine)) {
+      await this.stopService(req.engine);
+    }
+
+    const tempDump = createTempDumpFilePath(this.paths.tmpDir, req.engine);
+    let sourceDbs: string[] = [];
+
+    try {
+      const sourcePort = await findAvailablePort(33110);
+      const srcStart = await this.startService(req.engine, {
+        version: req.sourceVersion,
+        port: sourcePort,
+        resolution: 'shift',
+      });
+      if (!srcStart.ok || !srcStart.status?.port) {
+        throw new Error(`Gagal menyalakan versi sumber ${req.engine}@${req.sourceVersion}.`);
+      }
+
+      try {
+        const availableDbs = await listDatabasesFromRunningServer({
+          engine: req.engine,
+          installDir: sourceRec.installDir,
+          port: srcStart.status.port,
+        });
+        sourceDbs =
+          req.databases && req.databases.length > 0
+            ? availableDbs.filter((d) => req.databases!.includes(d))
+            : availableDbs;
+
+        if (sourceDbs.length === 0) {
+          return {
+            ok: true,
+            engine: req.engine,
+            sourceVersion: req.sourceVersion,
+            targetVersion: req.targetVersion,
+            migratedDatabases: [],
+            skippedDatabases: availableDbs,
+            message: 'Tidak ada database pengguna untuk dimigrasikan.',
+          };
+        }
+
+        await dumpDatabasesToFile({
+          engine: req.engine,
+          installDir: sourceRec.installDir,
+          port: srcStart.status.port,
+          databases: sourceDbs,
+          dumpFilePath: tempDump,
+        });
+      } finally {
+        await this.stopService(req.engine);
+      }
+
+      const targetStart = await this.startService(req.engine, {
+        version: req.targetVersion,
+        resolution: 'shift',
+      });
+      if (!targetStart.ok || !targetStart.status?.port) {
+        throw new Error(`Gagal menyalakan versi tujuan ${req.engine}@${req.targetVersion}.`);
+      }
+
+      await restoreDatabasesFromFile({
+        engine: req.engine,
+        installDir: targetRec.installDir,
+        port: targetStart.status.port,
+        dumpFilePath: tempDump,
+      });
+
+      const targetDbsAfter = await listDatabasesFromRunningServer({
+        engine: req.engine,
+        installDir: targetRec.installDir,
+        port: targetStart.status.port,
+      });
+      const migrated = sourceDbs.filter((d) => targetDbsAfter.includes(d));
+      const skipped = sourceDbs.filter((d) => !targetDbsAfter.includes(d));
+
+      await this.activateModuleVersion(req.engine, req.targetVersion);
+      return {
+        ok: true,
+        engine: req.engine,
+        sourceVersion: req.sourceVersion,
+        targetVersion: req.targetVersion,
+        migratedDatabases: migrated,
+        skippedDatabases: skipped,
+        message: `Berhasil migrasi ${migrated.length} database dari ${req.engine}@${req.sourceVersion} ke @${req.targetVersion}.`,
+      };
+    } finally {
+      fs.rmSync(tempDump, { force: true });
+    }
   }
 }

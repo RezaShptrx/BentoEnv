@@ -114,6 +114,7 @@ export async function downloadAndInstallArchive(opts: {
   expectedSha256?: string;
   expectedMd5?: string;
   expectedSizeBytes?: number;
+  archiveType?: 'zip' | 'tar.gz' | '7z' | 'phar';
   downloadsDir: string;
   targetDir: string;
   archiveName: string;
@@ -176,6 +177,18 @@ export async function downloadAndInstallArchive(opts: {
       }
     } else {
       throw new Error('Entri manifest tidak memiliki verifikator integritas (SHA256/MD5/Size).');
+    }
+
+    if (opts.archiveType === 'phar' || opts.archiveName.toLowerCase().endsWith('.phar')) {
+      fs.mkdirSync(opts.targetDir, { recursive: true });
+      const pharDest = path.join(opts.targetDir, 'composer.phar');
+      fs.copyFileSync(archivePath, pharDest);
+      fs.writeFileSync(
+        path.join(opts.targetDir, 'composer.cmd'),
+        '@echo off\r\nphp "%~dp0composer.phar" %*\r\n',
+        'utf8',
+      );
+      return;
     }
 
     opts.onProgress?.({

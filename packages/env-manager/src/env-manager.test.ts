@@ -4,7 +4,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { validateBentoManifest } from './catalog.js';
+import {
+  ensurePhpIniExists,
+  listPhpExtensionsForDir,
+  parsePhpExtensions,
+  setPhpExtensionEnabled,
+  togglePhpExtensionInDir,
+  writeModuleConfig,
+} from './config-editor.js';
 import { buildMysqlIniConfig, buildPostgresConfSnippet, getMysqlIniPath } from './db-bootstrapper.js';
+import { filterUserDatabases } from './db-migrator.js';
 import {
   assertAllowedDownloadUrl,
   hasUnsafeArchivePath,
@@ -13,7 +22,9 @@ import {
 } from './downloader.js';
 import { BentoEnvManager } from './env-manager.js';
 import { computeUpdatedUserPath, writeCommandShims } from './path-manager.js';
+import { BentoPaths } from './paths.js';
 import { parsePortConflictJson } from './port-manager.js';
+import { ensureRootCa, ensureSiteCertificate } from './ssl-manager.js';
 import {
   buildApacheVhostConfig,
   buildNginxVhostConfig,
@@ -198,8 +209,131 @@ describe('manifest validation & manager settings', () => {
 
     const home = makeTempDir();
     const mgr = new BentoEnvManager(home);
-    const updated = await mgr.updateSettings({ portPolicy: 'auto_shift' });
+    const updated = await mgr.updateSettings({
+      portPolicy: 'auto_shift',
+      autoStartOnLaunch: true,
+      autoStartModules: ['mysql', 'nginx'],
+    });
     expect(updated.portPolicy).toBe('auto_shift');
     expect(mgr.getSettings().portPolicy).toBe('auto_shift');
+    expect(mgr.getSettings().autoStartOnLaunch).toBe(true);
+    expect(mgr.getSettings().autoStartModules).toEqual(['mysql', 'nginx']);
+    expect(mgr.getStackPresets().some((p) => p.id === 'lemp')).toBe(true);
+  });
+});
+
+describe('ssl-manager & HTTPS vhosts', () => {
+  it('generates RFC-compliant Root CA and SAN site certs verifiable by Node X509Certificate', () => {
+    const paths = new BentoPaths(makeTempDir());
+    paths.ensureBaseDirs();
+
+    const ca = ensureRootCa(paths);
+    const caX509 = new crypto.X509Certificate(ca.certPem);
+    expect(caX509.ca).toBe(true);
+    expect(caX509.subject).toContain('BentoEnv Local Root CA');
+
+    const site = ensureSiteCertificate(paths, 'toko.test');
+    const leafX509 = new crypto.X509Certificate(fs.readFileSync(site.certFile, 'utf8'));
+    expect(leafX509.verify(caX509.publicKey)).toBe(true);
+    expect(leafX509.checkHost('toko.test')).toBe('toko.test');
+
+    const nginxSsl = buildNginxVhostConfig(
+      {
+        id: 'ssl-1',
+        domain: 'toko.test',
+        documentRoot: 'C:\\projects\\toko',
+        serverType: 'nginx',
+        targetType: 'php',
+        httpPort: 80,
+        useHostsFile: false,
+        sslEnabled: true,
+        createdAt: '2026-12-02T00:00:00Z',
+      },
+      9000,
+      site,
+    );
+    expect(nginxSsl).toContain('listen 443 ssl;');
+    expect(nginxSsl).toContain('ssl_certificate');
+
+    const apacheSsl = buildApacheVhostConfig(
+      {
+        id: 'ssl-2',
+        domain: 'toko.test',
+        documentRoot: 'C:\\projects\\toko',
+        serverType: 'apache',
+        targetType: 'static',
+        httpPort: 80,
+        useHostsFile: false,
+        sslEnabled: true,
+        createdAt: '2026-12-02T00:00:00Z',
+      },
+      site,
+    );
+    expect(apacheSsl).toContain('<VirtualHost *:443>');
+    expect(apacheSsl).toContain('SSLEngine on');
+  });
+});
+
+describe('config-editor & db-migrator helpers', () => {
+  it('initializes php.ini from template and toggles PHP extensions safely', () => {
+    const phpDir = makeTempDir();
+    fs.mkdirSync(path.join(phpDir, 'ext'), { recursive: true });
+    fs.writeFileSync(path.join(phpDir, 'ext', 'php_pdo_mysql.dll'), '');
+    fs.writeFileSync(path.join(phpDir, 'ext', 'php_gd.dll'), '');
+    fs.writeFileSync(
+      path.join(phpDir, 'php.ini-development'),
+      ';extension_dir = "ext"\n;extension=pdo_mysql\n;extension=gd\n',
+    );
+
+    const iniPath = ensurePhpIniExists(phpDir);
+    expect(fs.readFileSync(iniPath, 'utf8')).toMatch(/^extension_dir = "ext"/m);
+
+    const extsBefore = listPhpExtensionsForDir(phpDir);
+    expect(extsBefore.find((e) => e.name === 'pdo_mysql')?.enabled).toBe(false);
+
+    const extsAfter = togglePhpExtensionInDir(phpDir, 'pdo_mysql', true);
+    expect(extsAfter.find((e) => e.name === 'pdo_mysql')?.enabled).toBe(true);
+
+    const zendToggled = setPhpExtensionEnabled('', 'opcache', true);
+    expect(zendToggled).toContain('zend_extension=opcache');
+
+    const parsed = parsePhpExtensions('extension=curl\n;extension=intl\n', []);
+    expect(parsed.find((e) => e.name === 'curl')?.enabled).toBe(true);
+    expect(parsed.find((e) => e.name === 'intl')?.enabled).toBe(false);
+  });
+
+  it('rejects null bytes and oversized payloads in writeModuleConfig', () => {
+    const paths = new BentoPaths(makeTempDir());
+    paths.ensureBaseDirs();
+    const nginxDir = paths.moduleVersionDir('nginx', '1.27.0');
+    fs.mkdirSync(nginxDir, { recursive: true });
+    const rec = {
+      moduleId: 'nginx' as const,
+      version: '1.27.0',
+      majorMinor: '1.27',
+      installDir: nginxDir,
+      executablePath: path.join(nginxDir, 'nginx.exe'),
+      installedAt: '2026-12-02T00:00:00Z',
+    };
+
+    expect(() =>
+      writeModuleConfig({ moduleId: 'nginx', paths, activeRecord: rec, content: 'bad\0conf' }),
+    ).toThrow(/tidak valid/i);
+  });
+
+  it('filters out system schemas from migration targets', () => {
+    expect(
+      filterUserDatabases([
+        'information_schema',
+        'mysql',
+        'performance_schema',
+        'sys',
+        'postgres',
+        'template0',
+        'template1',
+        'app_prod',
+        'toko_db',
+      ]),
+    ).toEqual(['app_prod', 'toko_db']);
   });
 });

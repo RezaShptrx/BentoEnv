@@ -60,18 +60,20 @@ export async function ensureDbInitialized(opts: {
   if (opts.engine === 'mysql' || opts.engine === 'mariadb') {
     const configFile = getMysqlIniPath(cleanDataDir);
     fs.mkdirSync(path.dirname(configFile), { recursive: true });
-    fs.writeFileSync(
-      configFile,
-      buildMysqlIniConfig({
-        port: opts.port,
-        baseDir: opts.installDir,
-        dataDir: cleanDataDir,
-        logFile: opts.logFile,
-      }),
-      'utf8',
-    );
-
     const hasSystemSchema = fs.existsSync(path.join(cleanDataDir, 'mysql'));
+    if (!fs.existsSync(configFile) || !hasSystemSchema) {
+      fs.writeFileSync(
+        configFile,
+        buildMysqlIniConfig({
+          port: opts.port,
+          baseDir: opts.installDir,
+          dataDir: cleanDataDir,
+          logFile: opts.logFile,
+        }),
+        'utf8',
+      );
+    }
+
     if (!hasSystemSchema) {
       // Pastikan datadir benar-benar kosong (termasuk sisa inisialisasi gagal/my.ini lama)
       fs.rmSync(cleanDataDir, { recursive: true, force: true });

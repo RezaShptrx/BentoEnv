@@ -559,6 +559,108 @@ async function fetchApacheVersions(): Promise<ManifestVersionEntry[]> {
   ]);
 }
 
+interface GitHubReleaseAsset {
+  name?: string;
+  browser_download_url?: string;
+  size?: number;
+}
+
+interface GitHubReleaseItem {
+  tag_name?: string;
+  draft?: boolean;
+  prerelease?: boolean;
+  published_at?: string;
+  assets?: GitHubReleaseAsset[];
+}
+
+async function fetchRedisVersions(): Promise<ManifestVersionEntry[]> {
+  const releases = await fetchJson<GitHubReleaseItem[]>(
+    'https://api.github.com/repos/redis-windows/redis-windows/releases?per_page=8',
+  );
+  const entries: ManifestVersionEntry[] = [];
+  for (const rel of releases) {
+    if (rel.draft || rel.prerelease || !rel.tag_name) continue;
+    const version = rel.tag_name.replace(/^v/i, '').trim();
+    const asset = (rel.assets ?? []).find((a) =>
+      /Redis-.*-Windows-x64.*\.zip$/i.test(a.name ?? ''),
+    );
+    if (!asset?.browser_download_url || !asset.size) continue;
+    entries.push({
+      version,
+      majorMinor: version.split('.').slice(0, 2).join('.'),
+      platform: 'win-x64',
+      downloadUrl: asset.browser_download_url,
+      sizeBytes: asset.size,
+      archiveType: 'zip',
+      releasedAt: rel.published_at,
+    });
+  }
+  return dedupeAndSort(entries);
+}
+
+async function fetchMailpitVersions(): Promise<ManifestVersionEntry[]> {
+  const releases = await fetchJson<GitHubReleaseItem[]>(
+    'https://api.github.com/repos/axllent/mailpit/releases?per_page=8',
+  );
+  const entries: ManifestVersionEntry[] = [];
+  for (const rel of releases) {
+    if (rel.draft || rel.prerelease || !rel.tag_name) continue;
+    const version = rel.tag_name.replace(/^v/i, '').trim();
+    const asset = (rel.assets ?? []).find((a) =>
+      /mailpit-windows-amd64\.zip$/i.test(a.name ?? ''),
+    );
+    if (!asset?.browser_download_url || !asset.size) continue;
+    entries.push({
+      version,
+      majorMinor: version.split('.').slice(0, 2).join('.'),
+      platform: 'win-x64',
+      downloadUrl: asset.browser_download_url,
+      sizeBytes: asset.size,
+      archiveType: 'zip',
+      releasedAt: rel.published_at,
+    });
+  }
+  return dedupeAndSort(entries);
+}
+
+interface ComposerVersionsJson {
+  stable?: Array<{ path?: string; version?: string; min_php?: number }>;
+  lts?: Array<{ path?: string; version?: string; min_php?: number }>;
+}
+
+async function fetchComposerVersions(): Promise<ManifestVersionEntry[]> {
+  const data = await fetchJson<ComposerVersionsJson>('https://getcomposer.org/versions');
+  const rawList = [...(data.stable ?? []), ...(data.lts ?? [])];
+  const entries: ManifestVersionEntry[] = [];
+  for (const item of rawList.slice(0, 6)) {
+    if (!item.version || !item.path) continue;
+    const downloadUrl = item.path.startsWith('http')
+      ? item.path
+      : `https://getcomposer.org${item.path.startsWith('/') ? '' : '/'}${item.path}`;
+    let sha256: string | undefined;
+    try {
+      const shaText = await fetchText(`${downloadUrl}.sha256`, 8000);
+      const match = /^([a-fA-F0-9]{64})/.exec(shaText.trim());
+      if (match) sha256 = match[1].toLowerCase();
+    } catch {
+      // Fall back to Content-Length check
+    }
+    const head = await headFileInfo(downloadUrl);
+    if (!sha256 && (!head.ok || !head.sizeBytes)) continue;
+    entries.push({
+      version: item.version,
+      majorMinor: item.version.split('.').slice(0, 2).join('.'),
+      platform: 'win-x64',
+      downloadUrl,
+      sha256,
+      sizeBytes: head.sizeBytes,
+      archiveType: 'phar',
+      isLts: Boolean(data.lts?.some((l) => l.version === item.version)),
+    });
+  }
+  return dedupeAndSort(entries);
+}
+
 export async function fetchLiveOfficialManifest(
   fallbackManifest?: BentoManifest,
 ): Promise<BentoManifest> {
@@ -567,22 +669,29 @@ export async function fetchLiveOfficialManifest(
     prevById.set(mod.id, mod.versions);
   }
 
-  const [mysql, mariadb, postgres, nodejs, php, nginx, apache] = await Promise.all([
-    fetchMysqlVersions().catch(() => []),
-    fetchMariaDbVersions().catch(() => []),
-    fetchPostgresVersions().catch(() => []),
-    fetchNodejsVersions().catch(() => []),
-    fetchPhpVersions().catch(() => []),
-    fetchNginxVersions().catch(() => []),
-    fetchApacheVersions().catch(() => []),
-  ]);
+  const [mysql, mariadb, postgres, redis, mailpit, nodejs, php, composer, nginx, apache] =
+    await Promise.all([
+      fetchMysqlVersions().catch(() => []),
+      fetchMariaDbVersions().catch(() => []),
+      fetchPostgresVersions().catch(() => []),
+      fetchRedisVersions().catch(() => []),
+      fetchMailpitVersions().catch(() => []),
+      fetchNodejsVersions().catch(() => []),
+      fetchPhpVersions().catch(() => []),
+      fetchComposerVersions().catch(() => []),
+      fetchNginxVersions().catch(() => []),
+      fetchApacheVersions().catch(() => []),
+    ]);
 
   const fetchedMap: Record<StackModuleId, ManifestVersionEntry[]> = {
     mysql,
     mariadb,
     postgres,
+    redis,
+    mailpit,
     nodejs,
     php,
+    composer,
     nginx,
     apache,
   };
@@ -590,7 +699,7 @@ export async function fetchLiveOfficialManifest(
   return {
     schemaVersion: 1,
     updatedAt: new Date().toISOString(),
-    sourceNote: 'Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 7 module BentoEnv.',
+    sourceNote: `Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua ${DEFAULT_MANIFEST_MODULES.length} module BentoEnv.`,
     modules: DEFAULT_MANIFEST_MODULES.map((mod) => {
       const fresh = fetchedMap[mod.id];
       const versions = fresh.length > 0 ? fresh : prevById.get(mod.id) ?? [];

@@ -18,17 +18,27 @@ export function assertValidDomain(domain: string): string {
   return cleaned;
 }
 
-export function buildNginxVhostConfig(site: VHostSiteConfig, phpFastCgiPort = 9000): string {
-  const domain = assertValidDomain(site.domain);
-  const httpPort = assertValidPort(site.httpPort);
-  const root = site.documentRoot.replace(/\\/g, '/');
+export interface VhostSslPaths {
+  certFile: string;
+  keyFile: string;
+}
 
+function buildNginxServerBlock(opts: {
+  domain: string;
+  listenLine: string;
+  root: string;
+  site: VHostSiteConfig;
+  phpFastCgiPort: number;
+  sslLines?: string[];
+}): string {
+  const { domain, listenLine, root, site, phpFastCgiPort, sslLines = [] } = opts;
   if (site.targetType === 'node_proxy') {
     const proxyPort = assertValidPort(site.proxyPort ?? 3000);
     return [
       'server {',
-      `  listen ${httpPort};`,
+      `  ${listenLine}`,
       `  server_name ${domain};`,
+      ...sslLines,
       '  location / {',
       `    proxy_pass http://127.0.0.1:${proxyPort};`,
       '    proxy_http_version 1.1;',
@@ -43,8 +53,9 @@ export function buildNginxVhostConfig(site: VHostSiteConfig, phpFastCgiPort = 90
 
   return [
     'server {',
-    `  listen ${httpPort};`,
+    `  ${listenLine}`,
     `  server_name ${domain};`,
+    ...sslLines,
     `  root "${root}";`,
     '  index index.php index.html index.htm;',
     '  location / {',
@@ -65,16 +76,54 @@ export function buildNginxVhostConfig(site: VHostSiteConfig, phpFastCgiPort = 90
   ].join('\n');
 }
 
-export function buildApacheVhostConfig(site: VHostSiteConfig): string {
+export function buildNginxVhostConfig(
+  site: VHostSiteConfig,
+  phpFastCgiPort = 9000,
+  sslPaths?: VhostSslPaths,
+): string {
   const domain = assertValidDomain(site.domain);
   const httpPort = assertValidPort(site.httpPort);
   const root = site.documentRoot.replace(/\\/g, '/');
 
+  const httpBlock = buildNginxServerBlock({
+    domain,
+    listenLine: `listen ${httpPort};`,
+    root,
+    site,
+    phpFastCgiPort,
+  });
+
+  if (!site.sslEnabled || !sslPaths) {
+    return httpBlock;
+  }
+
+  const cert = sslPaths.certFile.replace(/\\/g, '/');
+  const key = sslPaths.keyFile.replace(/\\/g, '/');
+  const sslBlock = buildNginxServerBlock({
+    domain,
+    listenLine: 'listen 443 ssl;',
+    root,
+    site,
+    phpFastCgiPort,
+    sslLines: [`  ssl_certificate "${cert}";`, `  ssl_certificate_key "${key}";`],
+  });
+  return `${httpBlock}\n${sslBlock}`;
+}
+
+function buildApacheVirtualHostBlock(opts: {
+  domain: string;
+  port: number;
+  root: string;
+  site: VHostSiteConfig;
+  sslLines?: string[];
+}): string {
+  const { domain, port, root, site, sslLines = [] } = opts;
   if (site.targetType === 'node_proxy') {
     const proxyPort = assertValidPort(site.proxyPort ?? 3000);
     return [
-      `<VirtualHost *:${httpPort}>`,
+      `<VirtualHost *:${port}>`,
       `  ServerName ${domain}`,
+      ...sslLines,
       '  ProxyPreserveHost On',
       `  ProxyPass / http://127.0.0.1:${proxyPort}/`,
       `  ProxyPassReverse / http://127.0.0.1:${proxyPort}/`,
@@ -84,8 +133,9 @@ export function buildApacheVhostConfig(site: VHostSiteConfig): string {
   }
 
   return [
-    `<VirtualHost *:${httpPort}>`,
+    `<VirtualHost *:${port}>`,
     `  ServerName ${domain}`,
+    ...sslLines,
     `  DocumentRoot "${root}"`,
     `  <Directory "${root}">`,
     '    Options Indexes FollowSymLinks',
@@ -95,6 +145,35 @@ export function buildApacheVhostConfig(site: VHostSiteConfig): string {
     '</VirtualHost>',
     '',
   ].join('\n');
+}
+
+export function buildApacheVhostConfig(
+  site: VHostSiteConfig,
+  sslPaths?: VhostSslPaths,
+): string {
+  const domain = assertValidDomain(site.domain);
+  const httpPort = assertValidPort(site.httpPort);
+  const root = site.documentRoot.replace(/\\/g, '/');
+
+  const httpBlock = buildApacheVirtualHostBlock({ domain, port: httpPort, root, site });
+  if (!site.sslEnabled || !sslPaths) {
+    return httpBlock;
+  }
+
+  const cert = sslPaths.certFile.replace(/\\/g, '/');
+  const key = sslPaths.keyFile.replace(/\\/g, '/');
+  const sslBlock = buildApacheVirtualHostBlock({
+    domain,
+    port: 443,
+    root,
+    site,
+    sslLines: [
+      '  SSLEngine on',
+      `  SSLCertificateFile "${cert}"`,
+      `  SSLCertificateKeyFile "${key}"`,
+    ],
+  });
+  return `${httpBlock}\n${sslBlock}`;
 }
 
 export function mergeManagedHostsBlock(existingHostsContent: string, domains: string[]): string {
