@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-02
+
+### Fixed
+- **Desktop In-App Auto-Updater (`SHA256SUMS.txt` Matching)**:
+  - Normalized spaces/dots when looking up `SHA256SUMS.txt` entries in `@bentoenv/desktop`, fixing update downloads from older versions.
+  - Updated GitHub Release workflow to write dotted asset names matching GitHub Releases directly into `SHA256SUMS.txt`.
+
+### Included from v0.2.0
+- New stack modules: **Redis** (`:6379`), **Mailpit** (`:1025` / `:8025` Webmail), and **Composer** (`.phar` + active PHP shim).
+- Local **HTTPS `.test`** virtual hosts with pure `node:crypto` **BentoEnv Local Root CA** (`CurrentUser\Root`).
+- In-app config file editor (`php.ini`, `my.ini`, `postgresql.conf`, `nginx.main.conf`, `httpd.main.conf`, `redis.windows.conf`) & PHP extensions toggle.
+- 1-Click Stack Presets (`LEMP`, `LAMP`, `Node + PostgreSQL`, `Full Web Stack`), auto-start on launch, and Database Version Migration Wizard.
+- Modular UI overhaul (Dark/Light toggle in Environment Manager, WCAG 1.4.11 contrast), Vite code-splitting (`0` warnings > 500 kB), and frontend Vitest suite.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
