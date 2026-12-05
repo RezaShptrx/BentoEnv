@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T20:02:21.644Z",
+  "updatedAt": "2026-12-05T05:02:48.992Z",
   "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 10 module BentoEnv.",
   "modules": [
     {
@@ -473,6 +473,15 @@
       ],
       "versions": [
         {
+          "version": "8.12.1",
+          "majorMinor": "8.12",
+          "platform": "win-x64",
+          "downloadUrl": "https://github.com/redis-windows/redis-windows/releases/download/8.12.1/Redis-8.12.1-Windows-x64-cygwin-with-Service.zip",
+          "sizeBytes": 23222613,
+          "archiveType": "zip",
+          "releasedAt": "2026-12-05T01:14:10Z"
+        },
+        {
           "version": "8.12.0",
           "majorMinor": "8.12",
           "platform": "win-x64",
@@ -498,15 +507,6 @@
           "sizeBytes": 21199405,
           "archiveType": "zip",
           "releasedAt": "2026-09-18T01:28:52Z"
-        },
-        {
-          "version": "8.10.1",
-          "majorMinor": "8.10",
-          "platform": "win-x64",
-          "downloadUrl": "https://github.com/redis-windows/redis-windows/releases/download/8.10.1/Redis-8.10.1-Windows-x64-cygwin-with-Service.zip",
-          "sizeBytes": 21177469,
-          "archiveType": "zip",
-          "releasedAt": "2026-08-18T02:20:25Z"
         },
         {
           "version": "8.8.3",
