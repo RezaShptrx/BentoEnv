@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-09T03:00:16.254Z",
+  "updatedAt": "2026-12-09T19:37:07.240Z",
   "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 10 module BentoEnv.",
   "modules": [
     {
@@ -645,6 +645,16 @@
       ],
       "versions": [
         {
+          "version": "26.15.0",
+          "majorMinor": "26.15",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v26.15.0/node-v26.15.0-win-x64.zip",
+          "sha256": "879421a4c4fc4c77a55c8e12ac1e1dadb3c4d4a52292d89d86a853468ba97f53",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-12-07"
+        },
+        {
           "version": "26.14.0",
           "majorMinor": "26.14",
           "platform": "win-x64",
@@ -653,16 +663,6 @@
           "archiveType": "zip",
           "isLts": true,
           "releasedAt": "2026-11-30"
-        },
-        {
-          "version": "26.13.1",
-          "majorMinor": "26.13",
-          "platform": "win-x64",
-          "downloadUrl": "https://nodejs.org/dist/v26.13.1/node-v26.13.1-win-x64.zip",
-          "sha256": "e2edda75bfb089654705cf65a13b58933bfd5f57148e8ebda916f58a2474f1f7",
-          "archiveType": "zip",
-          "isLts": true,
-          "releasedAt": "2026-11-10"
         },
         {
           "version": "25.9.0",
@@ -685,6 +685,16 @@
           "releasedAt": "2026-03-24"
         },
         {
+          "version": "24.24.0",
+          "majorMinor": "24.24",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+          "sha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-12-07"
+        },
+        {
           "version": "24.23.0",
           "majorMinor": "24.23",
           "platform": "win-x64",
@@ -693,16 +703,6 @@
           "archiveType": "zip",
           "isLts": true,
           "releasedAt": "2026-11-30"
-        },
-        {
-          "version": "24.22.3",
-          "majorMinor": "24.22",
-          "platform": "win-x64",
-          "downloadUrl": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-win-x64.zip",
-          "sha256": "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f",
-          "archiveType": "zip",
-          "isLts": true,
-          "releasedAt": "2026-11-10"
         },
         {
           "version": "23.11.1",
@@ -725,6 +725,16 @@
           "releasedAt": "2025-04-01"
         },
         {
+          "version": "22.24.0",
+          "majorMinor": "22.24",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-x64.zip",
+          "sha256": "4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-12-07"
+        },
+        {
           "version": "22.23.5",
           "majorMinor": "22.23",
           "platform": "win-x64",
@@ -733,16 +743,6 @@
           "archiveType": "zip",
           "isLts": true,
           "releasedAt": "2026-11-11"
-        },
-        {
-          "version": "22.23.4",
-          "majorMinor": "22.23",
-          "platform": "win-x64",
-          "downloadUrl": "https://nodejs.org/dist/v22.23.4/node-v22.23.4-win-x64.zip",
-          "sha256": "cbc74b5e0982c9dbb41525fd8fb5dcd32fbee237863f7829072f4639a1ce5f20",
-          "archiveType": "zip",
-          "isLts": true,
-          "releasedAt": "2026-10-20"
         },
         {
           "version": "21.7.3",
@@ -979,20 +979,20 @@
       ],
       "versions": [
         {
-          "version": "2.11.3",
+          "version": "2.11.4",
           "majorMinor": "2.11",
           "platform": "win-x64",
-          "downloadUrl": "https://getcomposer.org/download/2.11.3/composer.phar",
-          "sizeBytes": 815245,
+          "downloadUrl": "https://getcomposer.org/download/2.11.4/composer.phar",
+          "sizeBytes": 816755,
           "archiveType": "phar",
           "isLts": false
         },
         {
-          "version": "2.2.33",
+          "version": "2.2.34",
           "majorMinor": "2.2",
           "platform": "win-x64",
-          "downloadUrl": "https://getcomposer.org/download/2.2.33/composer.phar",
-          "sizeBytes": 553941,
+          "downloadUrl": "https://getcomposer.org/download/2.2.34/composer.phar",
+          "sizeBytes": 550078,
           "archiveType": "phar",
           "isLts": false
         }
@@ -1010,12 +1010,21 @@
       ],
       "versions": [
         {
+          "version": "1.31.11",
+          "majorMinor": "1.31",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.31.11.zip",
+          "sha256": "1913c83d49159b2624106da6337095d34d835056ce585b91dd3aa76178f16538",
+          "archiveType": "zip"
+        },
+        {
           "version": "1.31.10",
           "majorMinor": "1.31",
           "platform": "win-x64",
           "downloadUrl": "https://nginx.org/download/nginx-1.31.10.zip",
-          "sha256": "f1ce5ab677b51bff3f40be1a696b7aa8c959897d8148ed824faee8f0a3a3a22a",
-          "archiveType": "zip"
+          "sizeBytes": 2797066,
+          "archiveType": "zip",
+          "isLts": false
         },
         {
           "version": "1.31.9",
@@ -1108,6 +1117,15 @@
           "isLts": false
         },
         {
+          "version": "1.30.9",
+          "majorMinor": "1.30",
+          "platform": "win-x64",
+          "downloadUrl": "https://nginx.org/download/nginx-1.30.9.zip",
+          "sizeBytes": 2777101,
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
           "version": "1.30.8",
           "majorMinor": "1.30",
           "platform": "win-x64",
@@ -1151,24 +1169,6 @@
           "sizeBytes": 2774788,
           "archiveType": "zip",
           "isLts": true
-        },
-        {
-          "version": "1.30.3",
-          "majorMinor": "1.30",
-          "platform": "win-x64",
-          "downloadUrl": "https://nginx.org/download/nginx-1.30.3.zip",
-          "sizeBytes": 2772084,
-          "archiveType": "zip",
-          "isLts": true
-        },
-        {
-          "version": "1.30.2",
-          "majorMinor": "1.30",
-          "platform": "win-x64",
-          "downloadUrl": "https://nginx.org/download/nginx-1.30.2.zip",
-          "sizeBytes": 2770466,
-          "archiveType": "zip",
-          "isLts": true
         }
       ]
     },
@@ -1184,11 +1184,11 @@
       ],
       "versions": [
         {
-          "version": "2.4.71",
+          "version": "2.4.72",
           "majorMinor": "2.4",
           "platform": "win-x64",
-          "downloadUrl": "https://www.apachelounge.com/download/VS18/binaries/httpd-2.4.71-261112-Win64-VS18.zip",
-          "sizeBytes": 14518924,
+          "downloadUrl": "https://www.apachelounge.com/download/VS18/binaries/httpd-2.4.72-261209-Win64-VS18.zip",
+          "sizeBytes": 14809387,
           "archiveType": "zip"
         },
         {
