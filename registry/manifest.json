@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-09T19:37:07.240Z",
+  "updatedAt": "2026-12-10T11:57:02.269Z",
   "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 10 module BentoEnv.",
   "modules": [
     {
@@ -361,13 +361,21 @@
       ],
       "versions": [
         {
+          "version": "19.0-4",
+          "majorMinor": "19.0",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-19.0-4-windows-x64-binaries.zip",
+          "sha256": "f46b3a4e94a932a3627e0ebc88935a13ed61cee9f6c476b6860635a76eb37e80",
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
           "version": "19.0-3",
           "majorMinor": "19.0",
           "platform": "win-x64",
           "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-19.0-3-windows-x64-binaries.zip",
           "sha256": "07acccb9605c7a2debb32b3e4067334a8b5d34247f1e0028da29c20cb3c0fa42",
-          "archiveType": "zip",
-          "isLts": false
+          "archiveType": "zip"
         },
         {
           "version": "19.0-2",
@@ -399,14 +407,6 @@
           "platform": "win-x64",
           "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-18.6-5-windows-x64-binaries.zip",
           "sha256": "e2246ba91d22345bc3d017586c09ede52d9df180b1eeb480f050445f1cad84e2",
-          "archiveType": "zip"
-        },
-        {
-          "version": "18.6-4",
-          "majorMinor": "18.6",
-          "platform": "win-x64",
-          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-18.6-4-windows-x64-binaries.zip",
-          "sha256": "1df55002afe95b945d934c078b13e82c1603fa546731e511d068aa983b4ead28",
           "archiveType": "zip"
         },
         {
