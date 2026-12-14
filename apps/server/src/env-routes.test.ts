@@ -114,5 +114,20 @@ describe('BentoEnv /api/env routes', () => {
       method: 'DELETE',
     });
     expect(delSiteRes.status).toBe(200);
+
+    const reloadIdle = await app.request('/api/env/services/nginx/reload', { method: 'POST' });
+    expect(reloadIdle.status).toBe(200);
+    expect(((await reloadIdle.json()) as { mode: string }).mode).toBe('not_running');
+
+    const backupsRes = await app.request('/api/env/backups');
+    expect(backupsRes.status).toBe(200);
+    const runBackupRes = await app.request('/api/env/backups/run', { method: 'POST' });
+    expect(runBackupRes.status).toBe(200);
+    expect(((await runBackupRes.json()) as { created: unknown[] }).created).toEqual([]);
+
+    const badBackupDel = await app.request('/api/env/backups/..%2Fsecret.sql', {
+      method: 'DELETE',
+    });
+    expect(badBackupDel.status).toBe(400);
   });
 });

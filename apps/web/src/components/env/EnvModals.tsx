@@ -1,4 +1,4 @@
-import { ArrowRightLeft, FolderOpen, RefreshCw, ShieldAlert } from 'lucide-react';
+import { ArrowRightLeft, Download, ExternalLink, FolderOpen, RefreshCw, ShieldAlert, Sparkles } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
   api,
@@ -8,6 +8,7 @@ import {
   type EnvStackModuleId,
 } from '../../api.js';
 import { Modal } from '../Modal.js';
+import { formatBytes, openUrlSafely, type DesktopUpdateInfo } from './types.js';
 
 interface ConflictModalProps {
   conflictModal: { moduleId: EnvStackModuleId; conflict: EnvPortConflictInfo } | null;
@@ -340,6 +341,88 @@ export function EnvDbMigrationModal({
           >
             <ArrowRightLeft className="h-3.5 w-3.5" />
             {migrating ? 'Memigrasikan...' : 'Jalankan Migrasi'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+interface StartupUpdateModalProps {
+  open: boolean;
+  updateInfo: DesktopUpdateInfo | null;
+  downloading: boolean;
+  downloadPct: number;
+  onClose: () => void;
+  onDownload: () => void;
+}
+
+export function EnvStartupUpdateModal({
+  open,
+  updateInfo,
+  downloading,
+  downloadPct,
+  onClose,
+  onDownload,
+}: StartupUpdateModalProps) {
+  if (!updateInfo || updateInfo.status !== 'update-available') return null;
+
+  return (
+    <Modal
+      open={open}
+      title={`Update BentoEnv v${updateInfo.latestVersion} Tersedia`}
+      onClose={onClose}
+    >
+      <div className="space-y-4 text-xs">
+        <div className="flex items-start gap-3 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/10 p-3.5">
+          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[#38BDF8]" />
+          <div className="space-y-1">
+            <p className="font-semibold text-[var(--color-foreground)]">
+              Versi baru v{updateInfo.latestVersion} siap diunduh (terpasang v
+              {updateInfo.currentVersion}).
+            </p>
+            {updateInfo.recommendedAsset && (
+              <p className="font-mono text-[11px] text-[var(--color-muted-foreground)]">
+                {updateInfo.recommendedAsset.name} ({formatBytes(updateInfo.recommendedAsset.size)})
+              </p>
+            )}
+          </div>
+        </div>
+
+        {updateInfo.releaseNotes && (
+          <div className="max-h-40 overflow-y-auto rounded border border-[var(--color-border)] bg-[var(--color-background)] p-3">
+            <pre className="whitespace-pre-wrap font-sans text-[11px] leading-relaxed text-[var(--color-muted-foreground)]">
+              {updateInfo.releaseNotes}
+            </pre>
+          </div>
+        )}
+
+        <div className="flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[36px] rounded border border-[var(--color-input-border)] px-3 hover:bg-[var(--color-muted)]"
+          >
+            Nanti Saja
+          </button>
+          {updateInfo.recommendedAsset && (
+            <button
+              type="button"
+              disabled={downloading}
+              onClick={onDownload}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--color-input-border)] bg-[var(--color-card)] px-3.5 font-semibold hover:bg-[var(--color-muted)] disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {downloading ? `Mengunduh ${downloadPct}%` : 'Unduh Langsung'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => openUrlSafely(updateInfo.releaseUrl)}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded bg-[var(--color-accent)] px-4 font-semibold text-[var(--color-on-accent)] hover:brightness-110"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            Buka Halaman GitHub Update
           </button>
         </div>
       </div>

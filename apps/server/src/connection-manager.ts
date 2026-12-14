@@ -11,6 +11,7 @@ import type {
   PublicConnection,
 } from '@simpledb/core';
 import { decryptSecret, encryptSecret, getOrCreateKey } from './crypto.js';
+import { pingRedis } from './redis-client.js';
 
 interface StoredConnection extends Omit<ConnectionConfig, 'password'> {
   encryptedPassword: string;
@@ -24,6 +25,8 @@ export function createAdapter(engine: EngineType): DatabaseAdapter {
       return new PostgresAdapter();
     case 'sqlite':
       return new SQLiteAdapter();
+    case 'redis':
+      throw new Error('Engine Redis menggunakan protokol key-value terpisah.');
   }
 }
 
@@ -116,12 +119,30 @@ export class ConnectionManager {
     };
   }
 
+  getConnectionConfig(id: string): ConnectionConfig {
+    return this.getFullConfig(id);
+  }
+
   async connect(id: string): Promise<PublicConnection> {
     const existing = this.activeAdapters.get(id);
     if (existing) {
       await existing.disconnect().catch(() => {});
     }
     const config = this.getFullConfig(id);
+    if (config.engine === 'redis') {
+      const dbNum = config.database ? Number.parseInt(config.database, 10) : 0;
+      const ping = await pingRedis({
+        host: config.host || '127.0.0.1',
+        port: Number(config.port) || 6379,
+        password: config.password || undefined,
+        dbIndex: Number.isInteger(dbNum) && dbNum >= 0 ? dbNum : 0,
+      });
+      if (!ping.ok) {
+        throw new Error(ping.message);
+      }
+      const { password: _, ...pub } = config;
+      return pub;
+    }
     const adapter = createAdapter(config.engine);
     await adapter.connect(config);
     this.activeAdapters.set(id, adapter);

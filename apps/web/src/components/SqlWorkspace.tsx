@@ -28,7 +28,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api.js';
 import { FriendlyErrorAlert } from './FriendlyErrorAlert.js';
 import { Modal } from './Modal.js';
@@ -163,12 +163,26 @@ export function SqlWorkspace({
   const defaultSql =
     scope === 'table' || tableNames[0] ? `SELECT * FROM \`${targetTable}\` LIMIT 25;` : 'SHOW TABLES;';
 
+  const tabsStorageKey = `simpledb:sql-tabs:${connId}:${database || 'global'}:${scope}:${targetTable}`;
   const [sqlMode, setSqlMode] = useState<'editor' | 'builder'>('editor');
   const [resultView, setResultView] = useState<'table' | 'chart'>('table');
-  const [tabs, setTabs] = useState<QueryTab[]>([
-    { id: 'tab-1', title: 'Query 1', sql: defaultSql, result: null },
-  ]);
-  const [activeTabId, setActiveTabId] = useState('tab-1');
+  const [tabs, setTabs] = useState<QueryTab[]>(() => {
+    try {
+      const saved = localStorage.getItem(tabsStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Array<{ id: string; title: string; sql: string }>;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((t) => ({ id: t.id, title: t.title, sql: t.sql, result: null }));
+        }
+      }
+    } catch {
+      // Abaikan storage rusak
+    }
+    return [{ id: 'tab-1', title: 'Query 1', sql: defaultSql, result: null }];
+  });
+  const [activeTabId, setActiveTabId] = useState(() => tabs[0]?.id ?? 'tab-1');
+  const [renamingTabId, setRenamingTabId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [snippets, setSnippets] = useState<SavedSnippet[]>([]);
   const [snippetModalOpen, setSnippetModalOpen] = useState(false);
@@ -179,6 +193,15 @@ export function SqlWorkspace({
   const [error, setError] = useState<FriendlyError | string | null>(null);
   const [riskReport, setRiskReport] = useState<SqlRiskReport | null>(null);
   const [pendingExplainSql, setPendingExplainSql] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const serializable = tabs.map(({ id, title, sql: tabSql }) => ({ id, title, sql: tabSql }));
+      localStorage.setItem(tabsStorageKey, JSON.stringify(serializable));
+    } catch {
+      // Abaikan jika quota localStorage penuh
+    }
+  }, [tabs, tabsStorageKey]);
 
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
   const queryText = activeTab?.sql ?? '';
@@ -252,26 +275,43 @@ export function SqlWorkspace({
     void runSqlText(explainSql, false, false);
   };
 
-  const handleAddTab = () => {
-    const nextNum = tabs.length + 1;
-    const id = `tab-${Date.now()}`;
-    setTabs((prev) => [
-      ...prev,
-      { id, title: `Query ${nextNum}`, sql: defaultSql, result: null },
-    ]);
-    setActiveTabId(id);
-  };
+  const handleAddTab = useCallback(() => {
+    setTabs((prev) => {
+      const nextNum = prev.length + 1;
+      const id = `tab-${Date.now()}`;
+      setActiveTabId(id);
+      return [...prev, { id, title: `Query ${nextNum}`, sql: defaultSql, result: null }];
+    });
+  }, [defaultSql]);
 
-  const handleCloseTab = (id: string) => {
-    if (tabs.length <= 1) return;
-    const idx = tabs.findIndex((t) => t.id === id);
-    const nextTabs = tabs.filter((t) => t.id !== id);
-    setTabs(nextTabs);
-    if (activeTabId === id) {
-      const nextActive = nextTabs[Math.max(0, idx - 1)];
-      setActiveTabId(nextActive.id);
-    }
-  };
+  const handleCloseTab = useCallback(
+    (id: string) => {
+      setTabs((prev) => {
+        if (prev.length <= 1) return prev;
+        const idx = prev.findIndex((t) => t.id === id);
+        const nextTabs = prev.filter((t) => t.id !== id);
+        if (activeTabId === id) {
+          setActiveTabId(nextTabs[Math.max(0, idx - 1)].id);
+        }
+        return nextTabs;
+      });
+    },
+    [activeTabId],
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.altKey && e.key.toLowerCase() === 't') {
+        e.preventDefault();
+        handleAddTab();
+      } else if ((e.ctrlKey || e.metaKey) && e.altKey && e.key.toLowerCase() === 'w') {
+        e.preventDefault();
+        handleCloseTab(activeTab.id);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [handleAddTab, handleCloseTab, activeTab.id]);
 
   const handleSaveSnippet = async (e: FormEvent) => {
     e.preventDefault();
@@ -441,9 +481,39 @@ export function SqlWorkspace({
                   : 'border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]'
               }`}
             >
-              <button type="button" onClick={() => setActiveTabId(tab.id)}>
-                {tab.title}
-              </button>
+              {renamingTabId === tab.id ? (
+                <input
+                  autoFocus
+                  value={renameDraft}
+                  onChange={(e) => setRenameDraft(e.target.value)}
+                  onBlur={() => {
+                    const trimmed = renameDraft.trim();
+                    if (trimmed) {
+                      setTabs((prev) =>
+                        prev.map((item) => (item.id === tab.id ? { ...item, title: trimmed } : item)),
+                      );
+                    }
+                    setRenamingTabId(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur();
+                    if (e.key === 'Escape') setRenamingTabId(null);
+                  }}
+                  className="w-24 rounded border border-[var(--color-input-border)] bg-[var(--color-background)] px-1 py-0.5 text-xs"
+                />
+              ) : (
+                <button
+                  type="button"
+                  title="Klik 2x untuk ubah nama tab"
+                  onDoubleClick={() => {
+                    setRenamingTabId(tab.id);
+                    setRenameDraft(tab.title);
+                  }}
+                  onClick={() => setActiveTabId(tab.id)}
+                >
+                  {tab.title}
+                </button>
+              )}
               {tabs.length > 1 && (
                 <button
                   type="button"

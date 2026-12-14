@@ -79,6 +79,8 @@ export interface ServiceStatusInfo {
   executablePath: string | null;
   dataDir: string | null;
   lastError: string | null;
+  cpuPercent?: number | null;
+  memoryMb?: number | null;
 }
 
 export interface DownloadJobState {
@@ -101,6 +103,9 @@ export interface BentoSettings {
   customPorts: Partial<Record<StackModuleId, number>>;
   autoStartOnLaunch: boolean;
   autoStartModules: StackModuleId[];
+  autoBackupEnabled?: boolean;
+  autoBackupIntervalHours?: number;
+  autoBackupRetention?: number;
 }
 
 export interface VHostSiteConfig {
@@ -184,10 +189,32 @@ export interface StartServiceOutcome {
   status?: ServiceStatusInfo;
   autoConnectProfile?: {
     name: string;
-    engine: 'mysql' | 'postgres';
+    engine: 'mysql' | 'postgres' | 'redis';
     host: string;
     port: number;
     user: string;
     password: string;
   };
+}
+
+export interface ReloadServiceOutcome {
+  ok: boolean;
+  mode: 'graceful_reload' | 'restarted' | 'not_running';
+  status?: ServiceStatusInfo;
+  message: string;
+}
+
+export interface BackupEntry {
+  fileName: string;
+  engine: 'mysql' | 'mariadb' | 'postgres';
+  version: string;
+  databases: string[];
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export interface BackupRunResult {
+  created: BackupEntry[];
+  prunedFiles: string[];
+  skippedReason?: string;
 }

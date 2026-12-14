@@ -1,4 +1,4 @@
-import { ExternalLink, FolderOpen, Lock, Plus, ShieldCheck } from 'lucide-react';
+import { Code2, ExternalLink, FolderOpen, Lock, Plus, ShieldCheck, Terminal } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api, ApiError, type EnvSslCaStatus, type EnvVHostSiteConfig } from '../../api.js';
 import { openUrlSafely } from './types.js';
@@ -81,6 +81,29 @@ export function EnvSitesPanel({
       await onChanged();
     } catch (err) {
       onError(err instanceof ApiError && err.friendly ? err.friendly : 'Gagal mengubah HTTPS site.');
+    }
+  };
+
+  const handleDesktopAction = async (
+    action: 'folder' | 'vscode' | 'terminal',
+    site: EnvVHostSiteConfig,
+  ) => {
+    const bridge = window.bentoDesktop;
+    if (!bridge?.isDesktopApp) {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(site.documentRoot).catch(() => {});
+        onNotice(`Path proyek disalin: ${site.documentRoot}`);
+      }
+      return;
+    }
+    const ok =
+      action === 'folder'
+        ? await bridge.openPathFolder?.(site.documentRoot)
+        : action === 'vscode'
+          ? await bridge.openSiteVsCode?.(site.documentRoot)
+          : await bridge.openSiteTerminal?.(site.documentRoot);
+    if (!ok) {
+      onError(`Folder ${site.documentRoot} tidak ditemukan di disk.`);
     }
   };
 
@@ -275,7 +298,30 @@ export function EnvSitesPanel({
                 const proto = site.sslEnabled ? 'https' : 'http';
                 const portSuffix = !site.sslEnabled && site.httpPort !== 80 ? `:${site.httpPort}` : '';
                 const url = `${proto}://${site.domain}${portSuffix}`;
-                return (
+                const handleDesktopAction = async (
+    action: 'folder' | 'vscode' | 'terminal',
+    site: EnvVHostSiteConfig,
+  ) => {
+    const bridge = window.bentoDesktop;
+    if (!bridge?.isDesktopApp) {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(site.documentRoot).catch(() => {});
+        onNotice(`Path proyek disalin: ${site.documentRoot}`);
+      }
+      return;
+    }
+    const ok =
+      action === 'folder'
+        ? await bridge.openPathFolder?.(site.documentRoot)
+        : action === 'vscode'
+          ? await bridge.openSiteVsCode?.(site.documentRoot)
+          : await bridge.openSiteTerminal?.(site.documentRoot);
+    if (!ok) {
+      onError(`Folder ${site.documentRoot} tidak ditemukan di disk.`);
+    }
+  };
+
+  return (
                   <tr
                     key={site.id}
                     className="border-b border-[var(--color-border)]/70 last:border-b-0"
@@ -300,7 +346,34 @@ export function EnvSitesPanel({
                       </span>
                     </td>
                     <td className="px-4 py-2.5 text-right">
-                      <div className="inline-flex gap-1.5">
+                      <div className="inline-flex flex-wrap justify-end gap-1.5">
+                        <button
+                          type="button"
+                          title="Buka Folder Proyek"
+                          onClick={() => void handleDesktopAction('folder', site)}
+                          className="inline-flex items-center gap-1 rounded border border-[var(--color-input-border)] px-2 py-1 hover:bg-[var(--color-muted)]"
+                        >
+                          <FolderOpen className="h-3 w-3" />
+                          <span className="hidden lg:inline">Folder</span>
+                        </button>
+                        <button
+                          type="button"
+                          title="Buka di Terminal (PATH BentoEnv aktif)"
+                          onClick={() => void handleDesktopAction('terminal', site)}
+                          className="inline-flex items-center gap-1 rounded border border-[var(--color-input-border)] px-2 py-1 hover:bg-[var(--color-muted)]"
+                        >
+                          <Terminal className="h-3 w-3" />
+                          <span className="hidden lg:inline">Terminal</span>
+                        </button>
+                        <button
+                          type="button"
+                          title="Buka di VS Code"
+                          onClick={() => void handleDesktopAction('vscode', site)}
+                          className="inline-flex items-center gap-1 rounded border border-[var(--color-input-border)] px-2 py-1 hover:bg-[var(--color-muted)]"
+                        >
+                          <Code2 className="h-3 w-3" />
+                          <span className="hidden lg:inline">VS Code</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => void handleToggleSiteSsl(site)}

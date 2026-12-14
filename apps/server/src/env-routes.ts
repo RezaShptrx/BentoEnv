@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import type {
   BentoEnvManager,
   BentoSettings,
@@ -221,6 +222,26 @@ export function registerEnvRoutes(
     const moduleId = assertModuleId(c.req.param('id'));
     await envManager.stopService(moduleId);
     return c.json({ ok: true });
+  });
+
+  app.post('/api/env/services/:id/reload', async (c) => {
+    try {
+      const moduleId = assertModuleId(c.req.param('id'));
+      const outcome = await envManager.reloadOrRestartService(moduleId);
+      return c.json(outcome);
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_SERVICE_RELOAD_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Periksa log service terkait dan validitas file konfigurasi.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
   });
 
   app.post('/api/env/services/stop-all', async (c) => {
@@ -454,6 +475,81 @@ export function registerEnvRoutes(
             code: 'ENV_DB_MIGRATE_ERROR',
             message: err instanceof Error ? err.message : String(err),
             suggestion: 'Periksa log masing-masing versi database.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
+  });
+
+  app.get('/api/env/backups', (c) => {
+    return c.json({
+      backups: envManager.listBackups(),
+      backupsDir: envManager.paths.backupsDir,
+    });
+  });
+
+  app.post('/api/env/backups/run', async (c) => {
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as {
+        engines?: Array<'mysql' | 'mariadb' | 'postgres'>;
+      };
+      const result = await envManager.runBackupNow(body.engines);
+      return c.json(result);
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_BACKUP_RUN_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Pastikan service database aktif sebelum menjalankan backup.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
+  });
+
+  app.get('/api/env/backups/:fileName/download', (c) => {
+    try {
+      const fileName = c.req.param('fileName');
+      const fullPath = envManager.getBackupFilePath(fileName);
+      const sql = fs.readFileSync(fullPath);
+      return new Response(sql, {
+        headers: {
+          'Content-Type': 'application/sql; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${fileName.replace(/["\r\n]/g, '')}"`,
+        },
+      });
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_BACKUP_DOWNLOAD_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Pastikan file backup masih tersedia.',
+            rawMessage: String(err),
+          },
+        },
+        404,
+      );
+    }
+  });
+
+  app.delete('/api/env/backups/:fileName', (c) => {
+    try {
+      const fileName = c.req.param('fileName');
+      envManager.deleteBackup(fileName);
+      return c.json({ ok: true });
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_BACKUP_DELETE_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion: 'Pastikan nama file backup valid.',
             rawMessage: String(err),
           },
         },

@@ -60,9 +60,11 @@ export function ConnectionPage({
 
   const handleEngineChange = (engine: EngineType) => {
     if (engine === 'postgres') {
-      setForm({ ...form, engine, port: 5432, user: 'postgres', name: 'PostgreSQL Lokal' });
+      setForm({ ...form, engine, port: 5432, host: '127.0.0.1', user: 'postgres', name: 'PostgreSQL Lokal' });
     } else if (engine === 'sqlite') {
       setForm({ ...form, engine, port: 0, host: '', user: '', filePath: './data.sqlite', name: 'SQLite Lokal' });
+    } else if (engine === 'redis') {
+      setForm({ ...form, engine, port: 6379, host: '127.0.0.1', user: '', database: '0', name: 'Redis Lokal' });
     } else {
       setForm({ ...form, engine, port: 3306, host: '127.0.0.1', user: 'root', name: 'MySQL Lokal' });
     }
@@ -161,7 +163,7 @@ export function ConnectionPage({
             <div>
               <h1 className="text-xl font-bold text-[var(--color-foreground)]">BentoEnv</h1>
               <p className="text-sm text-[var(--color-muted-foreground)]">
-                Database Client (MySQL, PostgreSQL, SQLite) &amp; Local Environment Stack Manager
+                Database Client (MySQL, PostgreSQL, SQLite, Redis) &amp; Local Environment Stack Manager
               </p>
             </div>
           </div>
@@ -245,7 +247,9 @@ export function ConnectionPage({
                       <p className="mt-0.5 truncate font-mono text-xs text-[var(--color-muted-foreground)]">
                         {conn.engine === 'sqlite'
                           ? conn.filePath || conn.database || ':memory:'
-                          : `${conn.user}@${conn.host}:${conn.port}${conn.database ? `/${conn.database}` : ''}`}
+                          : conn.engine === 'redis'
+                            ? `${conn.host}:${conn.port}/db${conn.database || '0'}`
+                            : `${conn.user}@${conn.host}:${conn.port}${conn.database ? `/${conn.database}` : ''}`}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -340,6 +344,7 @@ export function ConnectionPage({
                     <option value="mysql">MySQL / MariaDB</option>
                     <option value="postgres">PostgreSQL</option>
                     <option value="sqlite">SQLite (File Lokal)</option>
+                    <option value="redis">Redis (Key-Value)</option>
                   </select>
                 </div>
               </div>
@@ -387,19 +392,21 @@ export function ConnectionPage({
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]">
-                        Username
-                      </label>
-                      <input
-                        required
-                        value={form.user}
-                        onChange={(e) => setForm({ ...form, user: e.target.value })}
-                        placeholder="root"
-                        className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-sm text-[var(--color-foreground)]"
-                      />
-                    </div>
-                    <div>
+                    {form.engine !== 'redis' && (
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]">
+                          Username
+                        </label>
+                        <input
+                          required
+                          value={form.user}
+                          onChange={(e) => setForm({ ...form, user: e.target.value })}
+                          placeholder="root"
+                          className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-sm text-[var(--color-foreground)]"
+                        />
+                      </div>
+                    )}
+                    <div className={form.engine === 'redis' ? 'sm:col-span-2' : ''}>
                       <label className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]">
                         Password
                       </label>
@@ -409,8 +416,8 @@ export function ConnectionPage({
                         onChange={(e) => setForm({ ...form, password: e.target.value })}
                         placeholder={
                           editingId
-                            ? 'Kosongkan untuk pakai password tersimpan'
-                            : 'Kosongkan jika tanpa password'
+                            ? 'Pakai password tersimpan'
+                            : 'Opsional (kosongkan jika tanpa password)'
                         }
                         className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-sm text-[var(--color-foreground)]"
                       />
@@ -419,12 +426,18 @@ export function ConnectionPage({
 
                   <div>
                     <label className="mb-1 block text-xs font-medium text-[var(--color-muted-foreground)]">
-                      Database Default (Opsional)
+                      {form.engine === 'redis'
+                        ? 'Indeks Database Redis Default (0-15)'
+                        : 'Database Default (Opsional)'}
                     </label>
                     <input
                       value={form.database}
                       onChange={(e) => setForm({ ...form, database: e.target.value })}
-                      placeholder="Biarkan kosong untuk melihat semua database"
+                      placeholder={
+                        form.engine === 'redis'
+                          ? '0'
+                          : 'Biarkan kosong untuk melihat semua database'
+                      }
                       className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 font-mono text-sm text-[var(--color-foreground)]"
                     />
                   </div>

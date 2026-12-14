@@ -208,6 +208,11 @@ export function EnvOverviewPanel({
                   </div>
                   <p className="mt-1 font-mono text-[11px] text-[var(--color-muted-foreground)]">
                     {svc.installedVersions.length} terpasang • {availCount} versi tersedia
+                    {svc.running && svc.memoryMb !== null && svc.memoryMb !== undefined && (
+                      <span className="ml-2 text-[#38BDF8]">
+                        • CPU {svc.cpuPercent ?? 0}% • RAM {svc.memoryMb} MB
+                      </span>
+                    )}
                   </p>
                 </button>
                 <div className="flex shrink-0 items-center gap-1.5">

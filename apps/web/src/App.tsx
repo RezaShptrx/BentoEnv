@@ -1,6 +1,7 @@
 import type { PublicConnection, TableSummary } from '@simpledb/core';
-import { lazy, Suspense, useCallback, useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api } from './api.js';
+import { CommandPaletteModal, type CommandPaletteItem } from './components/CommandPaletteModal.js';
 import { Modal } from './components/Modal.js';
 import { WorkspaceLayout, type WorkspaceTab } from './components/WorkspaceLayout.js';
 
@@ -52,6 +53,9 @@ const SchemaView = lazy(() =>
 const UserManager = lazy(() =>
   import('./components/UserManager.js').then((m) => ({ default: m.UserManager })),
 );
+const RedisWorkspace = lazy(() =>
+  import('./components/RedisWorkspace.js').then((m) => ({ default: m.RedisWorkspace })),
+);
 
 function LazyFallback() {
   return (
@@ -82,6 +86,7 @@ export function App() {
   const [importExportOpen, setImportExportOpen] = useState(false);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const isDesktopApp = Boolean(window.bentoDesktop?.isDesktopApp);
   const forceEnvMode =
@@ -145,14 +150,85 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!connection) return;
+    if (!connection || connection.engine === 'redis') return;
     void loadDatabases(connection.id, connection.database);
   }, [connection, loadDatabases]);
 
   useEffect(() => {
-    if (!connection || !selectedDb) return;
+    if (!connection || connection.engine === 'redis' || !selectedDb) return;
     void loadTables(connection.id, selectedDb);
   }, [connection, selectedDb, loadTables]);
+
+  useEffect(() => {
+    if (!connection || connection.engine === 'redis') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [connection]);
+
+  const paletteItems: CommandPaletteItem[] = useMemo(() => {
+    const base: CommandPaletteItem[] = [
+      {
+        id: 'act-sql',
+        label: 'Buka SQL Query Workspace',
+        category: 'Aksi',
+        keywords: 'query editor sql',
+        onSelect: () => {
+          setSelectedTable('');
+          setActiveTab('db_sql');
+        },
+      },
+      {
+        id: 'act-tables',
+        label: 'Direktori Tabel Database',
+        category: 'Navigasi',
+        onSelect: () => {
+          setSelectedTable('');
+          setActiveTab('db_tables');
+        },
+      },
+      {
+        id: 'act-create-table',
+        label: 'Buat Tabel Baru',
+        category: 'Aksi',
+        onSelect: () => {
+          setSelectedTable('');
+          setActiveTab('create_table');
+        },
+      },
+      {
+        id: 'act-ai',
+        label: 'Buka AI Database Assistant',
+        category: 'Aksi',
+        onSelect: () => setAiDrawerOpen(true),
+      },
+      {
+        id: 'act-designer',
+        label: 'Schema Designer (ERD)',
+        category: 'Navigasi',
+        onSelect: () => {
+          setSelectedTable('');
+          setActiveTab('designer');
+        },
+      },
+      ...tables.map((t) => ({
+        id: `tbl-${t.name}`,
+        label: t.name,
+        category: 'Tabel',
+        hint: `${t.rowCountEstimate ?? 0} baris`,
+        onSelect: () => {
+          setSelectedTable(t.name);
+          setActiveTab('data');
+        },
+      })),
+    ];
+    return base;
+  }, [tables]);
 
   if (isDesktopApp || forceEnvMode) {
     return (
@@ -192,6 +268,22 @@ export function App() {
           onToggleTheme={toggleTheme}
           onConnected={(conn) => setConnection(conn)}
           onOpenGuide={() => setGuideOpen(true)}
+        />
+      </Suspense>
+    );
+  }
+
+  if (connection.engine === 'redis') {
+    return (
+      <Suspense fallback={<LazyFallback />}>
+        <RedisWorkspace
+          connection={connection}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onDisconnect={async () => {
+            await api.disconnect(connection.id);
+            setConnection(null);
+          }}
         />
       </Suspense>
     );
@@ -245,6 +337,7 @@ export function App() {
           setSelectedTable('');
           setActiveTab('db_import');
         }}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
         onDisconnect={async () => {
           await api.disconnect(connection.id);
           setConnection(null);
@@ -534,6 +627,13 @@ export function App() {
         onSchemaChanged={() => {
           if (selectedDb) void loadTables(connection.id, selectedDb);
         }}
+      />
+
+      <CommandPaletteModal
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        items={paletteItems}
+        placeholder="Cari nama tabel, buka SQL, Designer, atau AI Agent..."
       />
     </Suspense>
   );

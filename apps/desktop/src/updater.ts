@@ -35,6 +35,7 @@ export interface DesktopUpdateCheckResult {
   alternateAsset?: DesktopReleaseAsset;
   checksumAsset?: DesktopReleaseAsset;
   checkedAt: string;
+  isStartupCheck?: boolean;
   error?: string;
 }
 

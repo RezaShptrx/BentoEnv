@@ -10,6 +10,7 @@ const SYSTEM_DATABASES: Record<EngineType, ReadonlySet<string>> = {
   mysql: new Set(['information_schema', 'performance_schema', 'mysql', 'sys']),
   postgres: new Set(['postgres', 'template0', 'template1']),
   sqlite: new Set(['main']),
+  redis: new Set<string>(),
 };
 
 const BASE_SQL_TYPE_RE = /^[A-Za-z]+(\s+[A-Za-z]+)?$/;

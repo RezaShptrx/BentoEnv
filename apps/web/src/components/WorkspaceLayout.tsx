@@ -58,6 +58,7 @@ interface WorkspaceLayoutProps {
   onOpenAiAgent: () => void;
   onOpenImportExport: () => void;
   onOpenImportDb: () => void;
+  onOpenCommandPalette?: () => void;
   onDisconnect: () => void;
   children: ReactNode;
 }
@@ -80,6 +81,7 @@ export function WorkspaceLayout({
   onOpenAiAgent,
   onOpenImportExport,
   onOpenImportDb,
+  onOpenCommandPalette,
   onDisconnect,
   children,
 }: WorkspaceLayoutProps) {
@@ -371,6 +373,21 @@ export function WorkspaceLayout({
               >
                 <Download className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Import / Export</span>
+              </button>
+            )}
+
+            {onOpenCommandPalette && (
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                title="Cari tabel & navigasi cepat (Ctrl+K)"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1 text-xs font-medium text-[var(--color-muted-foreground)] hover:border-[var(--color-accent)] hover:text-[var(--color-foreground)]"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Lompat</span>
+                <kbd className="rounded border border-[var(--color-border)] px-1 font-mono text-[10px]">
+                  Ctrl+K
+                </kbd>
               </button>
             )}
 

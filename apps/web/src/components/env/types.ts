@@ -21,6 +21,7 @@ export interface DesktopUpdateInfo {
   recommendedAsset?: DesktopReleaseAssetInfo;
   alternateAsset?: DesktopReleaseAssetInfo;
   checkedAt: string;
+  isStartupCheck?: boolean;
   error?: string;
 }
 
@@ -40,6 +41,11 @@ declare global {
       isDesktopApp: boolean;
       platform: string;
       getAppVersion?: () => Promise<string>;
+      getLoginItem?: () => Promise<boolean>;
+      setLoginItem?: (enabled: boolean) => Promise<boolean>;
+      openPathFolder?: (dirPath: string) => Promise<boolean>;
+      openSiteVsCode?: (dirPath: string) => Promise<boolean>;
+      openSiteTerminal?: (dirPath: string) => Promise<boolean>;
       pickFolder: () => Promise<string | null>;
       openExternal: (url: string) => Promise<boolean>;
       quitAndStopAll: () => Promise<void>;

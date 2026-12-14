@@ -1,5 +1,6 @@
 export * from './catalog.js';
 export * from './config-editor.js';
+export * from './db-backup.js';
 export * from './db-bootstrapper.js';
 export * from './db-migrator.js';
 export * from './downloader.js';
@@ -8,6 +9,7 @@ export * from './live-manifest.js';
 export * from './path-manager.js';
 export * from './paths.js';
 export * from './port-manager.js';
+export * from './process-metrics.js';
 export * from './ssl-manager.js';
 export * from './types.js';
 export * from './vhost-manager.js';

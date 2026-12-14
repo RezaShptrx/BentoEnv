@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-14
+
+### Added
+- **Startup GitHub Update Pop-Up & Tray Notification**:
+  - Added automatic startup update modal (`EnvStartupUpdateModal`) and Windows system tray balloon alert linking directly to the latest GitHub Release page.
+- **Zero-Disconnect Config Reload & Fast Restart**:
+  - Added **Simpan & Reload / Restart Service** inside `EnvConfigEditor` and `reloadOrRestartService` (`nginx -s reload`, `httpd -k graceful` with fallback clean restart), plus automatic Nginx/Apache reload on Virtual Host changes.
+- **CPU/RAM Process Telemetry & Windows Auto-Launch**:
+  - Added live per-service `CPU %` and `RAM (MB)` monitoring across overview cards and module detail headers.
+  - Added **Jalankan BentoEnv Saat Windows Startup** toggle (`app.setLoginItemSettings`) in Desktop settings.
+- **Scheduled Local Database Auto-Backup**:
+  - Added periodic automated `.sql` backups into `~/.bentoenv/backups/` for running MySQL, MariaDB, and PostgreSQL services with configurable interval (`6h`–`72h`), retention pruning, manual **Backup Sekarang**, download, and delete controls.
+- **Quick Open Folder, Active-PATH Terminal & VS Code per Site**:
+  - Added one-click desktop buttons on Virtual Host rows in `EnvSitesPanel` to open the project folder, launch Windows Terminal with BentoEnv's `active` bin directory prepended to `PATH`, or open VS Code directly.
+- **Redis Key-Value Browser**:
+  - Added zero-dependency Node `net.Socket` RESP2 client, `/api/redis/:connId/*` endpoints, connection support in `ConnectionPage` & `BentoEnvManager` auto-connect, and full `RedisWorkspace` (`SCAN` filter, cursor pagination, TTL editor, String/Hash/List/Set/ZSet inspection, Delete, and `FLUSHDB` safeguard).
+- **Command Palette (`Ctrl+K`) & Enhanced Multi-Tab SQL**:
+  - Added global keyboard-driven `CommandPaletteModal` (`Ctrl+K`) across both `EnvironmentManager` and `WorkspaceLayout`.
+  - Added `localStorage` tab persistence, double-click tab renaming, and `Ctrl+Alt+T` / `Ctrl+Alt+W` shortcuts in `SqlWorkspace`.
+
+### Changed & Improved
+- **Modular Refactor & Lazy `xlsx` Loading**:
+  - Refactored oversized client components (`TableBuilder.tsx`, `DataBrowser.tsx`, `SchemaDesigner.tsx`, `SqlBlockBuilder.tsx`) into cohesive submodules under `table-builder/`, `data-browser/`, `schema-designer/`, and `sql-builder/`.
+  - Switched `xlsx` in `ImportExportModal.tsx` to dynamic `import('xlsx')`, cutting the initial `ImportExportModal` chunk to `4.96 kB` (`xlsx` loaded only on `.xlsx`/`.xls` selection).
+  - Expanded test coverage (`86` passing tests across `8` workspace packages).
+
 ## [0.2.1] - 2026-12-02
 
 ### Fixed

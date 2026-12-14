@@ -48,8 +48,10 @@ import {
 import { ConnectionManager, createAdapter } from './connection-manager.js';
 import { applyFieldHashes, applySqlFunctions } from './crypto.js';
 import { registerEnvRoutes } from './env-routes.js';
+import { pingRedis } from './redis-client.js';
+import { registerRedisRoutes } from './redis-routes.js';
 
-const VALID_ENGINES = new Set<EngineType>(['mysql', 'postgres', 'sqlite']);
+const VALID_ENGINES = new Set<EngineType>(['mysql', 'postgres', 'sqlite', 'redis']);
 
 function safeFilename(name: string): string {
   return name.replace(/[^A-Za-z0-9._-]/g, '_') || 'export';
@@ -134,7 +136,7 @@ function validationError(c: Context, message: string, rawMessage: string, sugges
 
 function validateConnectionInput(body: Partial<ConnectionConfig>): string | null {
   if (!body.engine || !VALID_ENGINES.has(body.engine)) {
-    return 'Engine database harus mysql, postgres, atau sqlite.';
+    return 'Engine database harus mysql, postgres, sqlite, atau redis.';
   }
   if (body.filePath?.includes('\0')) {
     return 'Path file SQLite tidak valid.';
@@ -235,6 +237,16 @@ export function createServerApp(opts?: {
           ? manager.getStoredPassword(body.id)
           : body.password,
     };
+    if (resolved.engine === 'redis') {
+      const dbNum = resolved.database ? Number.parseInt(resolved.database, 10) : 0;
+      const result = await pingRedis({
+        host: resolved.host || '127.0.0.1',
+        port: Number(resolved.port) || 6379,
+        password: resolved.password || undefined,
+        dbIndex: Number.isInteger(dbNum) && dbNum >= 0 ? dbNum : 0,
+      });
+      return c.json(result, result.ok ? 200 : 400);
+    }
     const adapter = createAdapter(resolved.engine || 'mysql');
     const result = await adapter.testConnection(resolved);
     return c.json(result, result.ok ? 200 : 400);
@@ -269,6 +281,21 @@ export function createServerApp(opts?: {
       return c.json({ ok: true, connection });
     } catch (err) {
       const conn = manager.listConnections().find((item) => item.id === id);
+      if (conn?.engine === 'redis') {
+        const msg = err instanceof Error ? err.message : String(err);
+        return c.json(
+          {
+            ok: false,
+            error: {
+              code: 'REDIS_CONNECT_ERROR',
+              message: msg,
+              suggestion: 'Pastikan service Redis sedang berjalan dan port sesuai.',
+              rawMessage: msg,
+            },
+          },
+          400,
+        );
+      }
       const adapter = createAdapter(conn?.engine ?? 'mysql');
       return c.json({ ok: false, error: adapter.translateError(err) }, 400);
     }
@@ -1540,6 +1567,8 @@ export function createServerApp(opts?: {
       return c.json({ error: adapter.translateError(err) }, 400);
     }
   });
+
+  registerRedisRoutes(app, manager);
 
   const staticDir = opts?.staticDir ?? process.env.SIMPLEDB_STATIC_DIR;
   if (staticDir && fs.existsSync(staticDir)) {

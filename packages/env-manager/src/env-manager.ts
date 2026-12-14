@@ -13,6 +13,12 @@ import {
 } from './config-editor.js';
 import { ensureDbInitialized, findExe } from './db-bootstrapper.js';
 import {
+  buildBackupFileName,
+  listBackupFiles,
+  pruneOldBackupFiles,
+  resolveBackupFilePath,
+} from './db-backup.js';
+import {
   createTempDumpFilePath,
   dumpDatabasesToFile,
   listDatabasesFromRunningServer,
@@ -28,12 +34,15 @@ import {
   findAvailablePort,
   releasePortConflict,
 } from './port-manager.js';
+import { samplePidMetrics, type CpuSampleCacheEntry } from './process-metrics.js';
 import {
   ensureSiteCertificate,
   getSslCaStatus,
   installRootCaInWindows,
 } from './ssl-manager.js';
 import type {
+  BackupEntry,
+  BackupRunResult,
   BentoManifest,
   BentoSettings,
   DbMigrationRequest,
@@ -42,6 +51,7 @@ import type {
   InstalledVersionRecord,
   ModuleConfigPayload,
   PhpExtensionInfo,
+  ReloadServiceOutcome,
   ServiceStatusInfo,
   SslCaStatus,
   StackModuleId,
@@ -67,6 +77,7 @@ interface RunningServiceHandle {
   portMode: 'primary' | 'shifted';
   process: ChildProcess;
   pid: number;
+  installDir: string;
   dataDir: string | null;
   executablePath: string;
 }
@@ -84,6 +95,9 @@ const DEFAULT_SETTINGS: BentoSettings = {
   customPorts: {},
   autoStartOnLaunch: false,
   autoStartModules: [],
+  autoBackupEnabled: false,
+  autoBackupIntervalHours: 24,
+  autoBackupRetention: 7,
 };
 
 export const STACK_PRESETS: StackPresetDefinition[] = [
@@ -171,6 +185,8 @@ export class BentoEnvManager {
   private readonly running = new Map<StackModuleId, RunningServiceHandle>();
   private readonly lastErrors = new Map<StackModuleId, string>();
   private readonly downloads = new Map<string, DownloadJobState>();
+  private readonly cpuSamples = new Map<number, CpuSampleCacheEntry>();
+  private autoBackupTimer: NodeJS.Timeout | null = null;
   private systemDetectedCache: InstalledVersionRecord[] | null = null;
   private readonly skipSystemScan: boolean;
 
@@ -214,6 +230,12 @@ export class BentoEnvManager {
         path.join(this.paths.homeDir, 'path-backup.json'),
         next.pathPriorityEnabled,
       );
+    }
+    if (
+      patch.autoBackupEnabled !== undefined ||
+      patch.autoBackupIntervalHours !== undefined
+    ) {
+      this.startAutoBackupScheduler();
     }
     return next;
   }
@@ -519,6 +541,8 @@ export class BentoEnvManager {
   async listServiceStatuses(): Promise<ServiceStatusInfo[]> {
     const { installed, activeVersions } = await this.getCatalog(false);
     const settings = this.getSettings();
+    const activePids = Array.from(this.running.values()).map((h) => h.pid);
+    const metrics = await samplePidMetrics(activePids, this.cpuSamples);
 
     return DEFAULT_MANIFEST_MODULES.map((mod) => {
       const versions = installed.filter((v) => v.moduleId === mod.id);
@@ -526,6 +550,7 @@ export class BentoEnvManager {
       const activeRec = versions.find((v) => v.version === activeVersion) ?? null;
       const handle = this.running.get(mod.id);
       const defaultPort = settings.customPorts[mod.id] ?? mod.defaultPort;
+      const pidMetric = handle ? metrics.get(handle.pid) : undefined;
 
       return {
         moduleId: mod.id,
@@ -542,6 +567,8 @@ export class BentoEnvManager {
         executablePath: handle?.executablePath ?? activeRec?.executablePath ?? null,
         dataDir: handle?.dataDir ?? null,
         lastError: this.lastErrors.get(mod.id) ?? null,
+        cpuPercent: pidMetric ? pidMetric.cpuPercent : null,
+        memoryMb: pidMetric ? pidMetric.memoryMb : null,
       };
     });
   }
@@ -653,6 +680,7 @@ export class BentoEnvManager {
       portMode,
       process: child,
       pid: child.pid,
+      installDir: rec.installDir,
       dataDir,
       executablePath: rec.executablePath,
     };
@@ -679,13 +707,18 @@ export class BentoEnvManager {
     const statuses = await this.listServiceStatuses();
     const status = statuses.find((s) => s.moduleId === moduleId);
     const autoConnectProfile =
-      moduleId === 'mysql' || moduleId === 'mariadb' || moduleId === 'postgres'
+      moduleId === 'mysql' || moduleId === 'mariadb' || moduleId === 'postgres' || moduleId === 'redis'
         ? {
             name: `BentoEnv ${modDef.name} (${rec.version})`,
-            engine: moduleId === 'mariadb' ? ('mysql' as const) : moduleId,
+            engine:
+              moduleId === 'mariadb'
+                ? ('mysql' as const)
+                : moduleId === 'redis'
+                  ? ('redis' as const)
+                  : moduleId,
             host: '127.0.0.1',
             port: assignedPort,
-            user: moduleId === 'postgres' ? 'postgres' : 'root',
+            user: moduleId === 'postgres' ? 'postgres' : moduleId === 'redis' ? '' : 'root',
             password: '',
           }
         : undefined;
@@ -714,8 +747,81 @@ export class BentoEnvManager {
   }
 
   async stopAll(): Promise<void> {
+    this.stopAutoBackupScheduler();
     const ids = Array.from(this.running.keys());
     await Promise.all(ids.map((id) => this.stopService(id)));
+  }
+
+  /** Reload Nginx/Apache in-place if possible, otherwise clean restart. */
+  async reloadOrRestartService(moduleId: StackModuleId): Promise<ReloadServiceOutcome> {
+    const handle = this.running.get(moduleId);
+    if (!handle) {
+      return {
+        ok: true,
+        mode: 'not_running',
+        message: 'Service sedang berhenti; perubahan konfigurasi telah disimpan.',
+      };
+    }
+
+    if (moduleId === 'nginx' && handle.port) {
+      try {
+        const confPath = this.writeNginxMainConf(handle.port, handle.installDir);
+        await execFileAsync(
+          handle.executablePath,
+          ['-p', handle.installDir, '-c', confPath, '-s', 'reload'],
+          { timeout: 6000, windowsHide: true },
+        );
+        const statuses = await this.listServiceStatuses();
+        return {
+          ok: true,
+          mode: 'graceful_reload',
+          status: statuses.find((s) => s.moduleId === moduleId),
+          message: 'Nginx berhasil di-reload tanpa memutus koneksi aktif.',
+        };
+      } catch {
+        // Fallback ke restart penuh jika reload gagal
+      }
+    } else if (moduleId === 'apache' && handle.port) {
+      const apacheRoot = fs.existsSync(path.join(handle.installDir, 'Apache24', 'conf', 'httpd.conf'))
+        ? path.join(handle.installDir, 'Apache24')
+        : handle.installDir;
+      const confPath = this.writeApacheMainConf(
+        handle.port,
+        apacheRoot,
+        this.paths.serviceLogFile('apache'),
+      );
+      try {
+        await execFileAsync(
+          handle.executablePath,
+          ['-d', apacheRoot, '-f', confPath, '-k', 'graceful'],
+          { timeout: 6000, windowsHide: true },
+        );
+        const statuses = await this.listServiceStatuses();
+        return {
+          ok: true,
+          mode: 'graceful_reload',
+          status: statuses.find((s) => s.moduleId === moduleId),
+          message: 'Apache berhasil di-reload tanpa memutus koneksi aktif.',
+        };
+      } catch {
+        // Apache foreground di Windows biasanya perlu stop + start ulang
+      }
+    }
+
+    const prevVersion = handle.version;
+    const prevPort = handle.port ?? undefined;
+    await this.stopService(moduleId);
+    const restarted = await this.startService(moduleId, {
+      version: prevVersion,
+      port: prevPort,
+      resolution: handle.portMode === 'shifted' ? 'shift' : undefined,
+    });
+    return {
+      ok: true,
+      mode: 'restarted',
+      status: restarted.status,
+      message: `${moduleId.toUpperCase()} berhasil di-restart dengan konfigurasi terbaru.`,
+    };
   }
 
   readServiceLogs(moduleId: StackModuleId, tailLines = 120): string {
@@ -768,6 +874,9 @@ export class BentoEnvManager {
     if (site.useHostsFile) {
       await syncWindowsHostsFile(sites);
     }
+    if (this.running.has(site.serverType)) {
+      await this.reloadOrRestartService(site.serverType).catch(() => {});
+    }
     return site;
   }
 
@@ -789,6 +898,9 @@ export class BentoEnvManager {
       });
       if (target.useHostsFile) {
         await syncWindowsHostsFile(next);
+      }
+      if (this.running.has(target.serverType)) {
+        await this.reloadOrRestartService(target.serverType).catch(() => {});
       }
     }
   }
@@ -1125,6 +1237,108 @@ export class BentoEnvManager {
       };
     } finally {
       fs.rmSync(tempDump, { force: true });
+    }
+  }
+
+  // ---------- Scheduled Local Database Auto-Backup ----------
+
+  listBackups(): BackupEntry[] {
+    return listBackupFiles(this.paths.backupsDir);
+  }
+
+  getBackupFilePath(fileName: string): string {
+    const target = resolveBackupFilePath(this.paths.backupsDir, fileName);
+    if (!fs.existsSync(target)) {
+      throw new Error('File backup tidak ditemukan.');
+    }
+    return target;
+  }
+
+  deleteBackup(fileName: string): void {
+    const target = resolveBackupFilePath(this.paths.backupsDir, fileName);
+    fs.rmSync(target, { force: true });
+  }
+
+  async runBackupNow(
+    engines?: Array<'mysql' | 'mariadb' | 'postgres'>,
+  ): Promise<BackupRunResult> {
+    const targetEngines: Array<'mysql' | 'mariadb' | 'postgres'> =
+      engines && engines.length > 0 ? engines : ['mysql', 'mariadb', 'postgres'];
+    const runningDbs = targetEngines.filter((engine) => this.running.has(engine));
+    if (runningDbs.length === 0) {
+      return {
+        created: [],
+        prunedFiles: [],
+        skippedReason:
+          'Tidak ada service database (MySQL, MariaDB, atau PostgreSQL) yang sedang berjalan.',
+      };
+    }
+
+    const created: BackupEntry[] = [];
+    for (const engine of runningDbs) {
+      const handle = this.running.get(engine);
+      if (!handle || !handle.port) continue;
+      const dbs = await listDatabasesFromRunningServer({
+        engine,
+        installDir: handle.installDir,
+        port: handle.port,
+      });
+      if (dbs.length === 0) continue;
+
+      const fileName = buildBackupFileName(engine, handle.version);
+      const dumpFilePath = path.join(this.paths.backupsDir, fileName);
+      await dumpDatabasesToFile({
+        engine,
+        installDir: handle.installDir,
+        port: handle.port,
+        databases: dbs,
+        dumpFilePath,
+      });
+      const stat = fs.statSync(dumpFilePath);
+      created.push({
+        fileName,
+        engine,
+        version: handle.version,
+        databases: dbs,
+        sizeBytes: stat.size,
+        createdAt: stat.mtime.toISOString(),
+      });
+    }
+
+    const settings = this.getSettings();
+    const prunedFiles = pruneOldBackupFiles(
+      this.paths.backupsDir,
+      settings.autoBackupRetention ?? 7,
+    );
+    return {
+      created,
+      prunedFiles,
+      skippedReason:
+        created.length === 0
+          ? 'Database berjalan tidak memiliki database pengguna untuk di-backup.'
+          : undefined,
+    };
+  }
+
+  startAutoBackupScheduler(): void {
+    this.stopAutoBackupScheduler();
+    const settings = this.getSettings();
+    if (!settings.autoBackupEnabled) return;
+
+    const hours = Math.max(1, Math.min(168, settings.autoBackupIntervalHours ?? 24));
+    const intervalMs = hours * 3600_000;
+    this.autoBackupTimer = setInterval(() => {
+      void this.runBackupNow().catch((err) => {
+        console.warn('Scheduled DB backup gagal:', err);
+      });
+    }, intervalMs);
+    this.autoBackupTimer.unref();
+  }
+
+  stopAutoBackupScheduler(): void {
+    if (this.autoBackupTimer) {
+      clearInterval(this.autoBackupTimer);
+      this.autoBackupTimer = null;
     }
   }
 }

@@ -13,6 +13,12 @@ import {
   writeModuleConfig,
 } from './config-editor.js';
 import { buildMysqlIniConfig, buildPostgresConfSnippet, getMysqlIniPath } from './db-bootstrapper.js';
+import {
+  buildBackupFileName,
+  listBackupFiles,
+  pruneOldBackupFiles,
+  resolveBackupFilePath,
+} from './db-backup.js';
 import { filterUserDatabases } from './db-migrator.js';
 import {
   assertAllowedDownloadUrl,
@@ -24,6 +30,7 @@ import { BentoEnvManager } from './env-manager.js';
 import { computeUpdatedUserPath, writeCommandShims } from './path-manager.js';
 import { BentoPaths } from './paths.js';
 import { parsePortConflictJson } from './port-manager.js';
+import { computeProcessMetrics, parseProcessStatsOutput, type CpuSampleCacheEntry } from './process-metrics.js';
 import { ensureRootCa, ensureSiteCertificate } from './ssl-manager.js';
 import {
   buildApacheVhostConfig,
@@ -335,5 +342,73 @@ describe('config-editor & db-migrator helpers', () => {
         'toko_db',
       ]),
     ).toEqual(['app_prod', 'toko_db']);
+  });
+});
+
+describe('process telemetry, graceful reload & backup pruning', () => {
+  it('parses single and array Get-Process JSON payloads and computes CPU % delta', () => {
+    const single = parseProcessStatsOutput('{"Id":1234,"WorkingSet64":52428800,"CPU":4.5}');
+    expect(single).toEqual([{ pid: 1234, memoryMb: 50, cpuSeconds: 4.5 }]);
+
+    const multi = parseProcessStatsOutput(
+      '[{"Id":10,"WorkingSet64":10485760,"CPU":1.0},{"Id":20,"WorkingSet64":20971520,"CPU":2.0}]',
+    );
+    expect(multi).toHaveLength(2);
+
+    const cache = new Map<number, CpuSampleCacheEntry>();
+    const first = computeProcessMetrics(
+      [{ pid: 10, memoryMb: 12, cpuSeconds: 2.0 }],
+      cache,
+      1000,
+      4,
+    );
+    expect(first.get(10)).toEqual({ cpuPercent: 0, memoryMb: 12 });
+
+    // +2.0 CPU seconds over 2.0 wall seconds across 4 cores = 25.0%
+    const second = computeProcessMetrics(
+      [{ pid: 10, memoryMb: 15.5, cpuSeconds: 4.0 }],
+      cache,
+      3000,
+      4,
+    );
+    expect(second.get(10)).toEqual({ cpuPercent: 25, memoryMb: 15.5 });
+  });
+
+  it('validates backup filenames, prevents path traversal, and prunes older SQL dumps', () => {
+    const backupsDir = makeTempDir();
+    expect(() => resolveBackupFilePath(backupsDir, '../hack.sql')).toThrow(/tidak valid/i);
+    expect(() => resolveBackupFilePath(backupsDir, 'notes.txt')).toThrow(/\.sql/i);
+
+    const name1 = buildBackupFileName('mysql', '8.4.5', new Date(2026, 0, 1, 10, 0, 0));
+    const f1 = path.join(backupsDir, name1);
+    const f2 = path.join(backupsDir, 'mysql-8.4.5-20260102-100000.sql');
+    const f3 = path.join(backupsDir, 'mysql-8.4.5-20260103-100000.sql');
+    fs.writeFileSync(f1, 'SELECT 1;');
+    fs.utimesSync(f1, new Date(1000), new Date(1000));
+    fs.writeFileSync(f2, 'SELECT 2;');
+    fs.utimesSync(f2, new Date(2000), new Date(2000));
+    fs.writeFileSync(f3, 'SELECT 3;');
+    fs.utimesSync(f3, new Date(3000), new Date(3000));
+
+    expect(listBackupFiles(backupsDir).map((b) => b.fileName)).toEqual([
+      'mysql-8.4.5-20260103-100000.sql',
+      'mysql-8.4.5-20260102-100000.sql',
+      name1,
+    ]);
+
+    const pruned = pruneOldBackupFiles(backupsDir, 2);
+    expect(pruned).toEqual([name1]);
+    expect(listBackupFiles(backupsDir)).toHaveLength(2);
+  });
+
+  it('reports not_running cleanly on reloadOrRestartService when daemon is idle', async () => {
+    const mgr = new BentoEnvManager(makeTempDir(), { skipSystemScan: true });
+    const res = await mgr.reloadOrRestartService('nginx');
+    expect(res.ok).toBe(true);
+    expect(res.mode).toBe('not_running');
+
+    const runRes = await mgr.runBackupNow();
+    expect(runRes.created).toEqual([]);
+    expect(runRes.skippedReason).toMatch(/tidak ada service database/i);
   });
 });

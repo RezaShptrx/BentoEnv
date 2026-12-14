@@ -1,6 +1,12 @@
 import type { FriendlyError, PublicConnection } from '@simpledb/core';
 import { CheckCircle2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   api,
   ApiError,
@@ -10,11 +16,13 @@ import {
   type EnvStackPreset,
   type EnvStatusResponse,
 } from '../api.js';
+import { CommandPaletteModal, type CommandPaletteItem } from './CommandPaletteModal.js';
 import { FriendlyErrorAlert } from './FriendlyErrorAlert.js';
 import {
   EnvDbMigrationModal,
   EnvPortConflictModal,
   EnvRegisterBinaryModal,
+  EnvStartupUpdateModal,
 } from './env/EnvModals.js';
 import { EnvModuleDetailPanel } from './env/EnvModuleDetailPanel.js';
 import { EnvOverviewPanel } from './env/EnvOverviewPanel.js';
@@ -76,6 +84,9 @@ export function EnvironmentManager({
     null,
   );
   const [appUpdateDismissed, setAppUpdateDismissed] = useState(false);
+  const [startupPopupOpen, setStartupPopupOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const startupPopupShownRef = useRef(false);
 
   const reportError = useCallback((err: unknown) => {
     setError(
@@ -116,7 +127,13 @@ export function EnvironmentManager({
     void bridge
       .getUpdateStatus?.()
       .then((info) => {
-        if (info) setAppUpdate(info);
+        if (info) {
+          setAppUpdate(info);
+          if (info.status === 'update-available' && !startupPopupShownRef.current) {
+            startupPopupShownRef.current = true;
+            setStartupPopupOpen(true);
+          }
+        }
       })
       .catch(() => {});
 
@@ -124,6 +141,10 @@ export function EnvironmentManager({
       setAppUpdate(info);
       if (info.status === 'update-available') {
         setAppUpdateDismissed(false);
+        if (!startupPopupShownRef.current || info.isStartupCheck) {
+          startupPopupShownRef.current = true;
+          setStartupPopupOpen(true);
+        }
       }
     });
     const unsubProgress = bridge.onUpdateDownloadProgress?.((p) => {
@@ -146,6 +167,30 @@ export function EnvironmentManager({
     }, 900);
     return () => clearInterval(timer);
   }, [statusData?.downloads, loadAll]);
+
+  // Poll CPU/RAM metrics while services are running
+  useEffect(() => {
+    const hasRunning = statusData?.services.some((s) => s.running);
+    if (!hasRunning) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadAll(false);
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [statusData?.services, loadAll]);
+
+  // Global Ctrl+K Command Palette shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const loadLogs = useCallback(async (modId: EnvStackModuleId) => {
     try {
@@ -285,23 +330,45 @@ export function EnvironmentManager({
     }
   };
 
+  const handleReloadService = async (moduleId: EnvStackModuleId) => {
+    setBusyModule(moduleId);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await api.reloadEnvService(moduleId);
+      setNotice(res.message);
+      await loadAll(false);
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.friendly ? err.friendly : 'Gagal me-reload service.',
+      );
+    } finally {
+      setBusyModule(null);
+    }
+  };
+
   const handleConnectDb = async (moduleId: EnvStackModuleId) => {
     const svc = statusData?.services.find((s) => s.moduleId === moduleId);
     if (!svc || !svc.port) return;
     try {
-      const engine = moduleId === 'postgres' ? ('postgres' as const) : ('mysql' as const);
+      const engine =
+        moduleId === 'postgres'
+          ? ('postgres' as const)
+          : moduleId === 'redis'
+            ? ('redis' as const)
+            : ('mysql' as const);
       const saved = await api.saveConnection({
         name: `BentoEnv ${svc.name} (${svc.activeVersion ?? ''})`.trim(),
         engine,
         host: '127.0.0.1',
         port: svc.port,
-        user: engine === 'postgres' ? 'postgres' : 'root',
+        user: engine === 'postgres' ? 'postgres' : engine === 'redis' ? '' : 'root',
         password: '',
       });
       if (window.bentoDesktop?.isDesktopApp || !onConnectSynced) {
         openUrlSafely(`${window.location.origin}/?autoConnId=${encodeURIComponent(saved.connection.id)}`);
         setNotice(
-          `Database Client dibuka di browser terhubung ke ${svc.name} (127.0.0.1:${svc.port}).`,
+          `${engine === 'redis' ? 'Redis Browser' : 'Database Client'} dibuka di browser terhubung ke ${svc.name} (127.0.0.1:${svc.port}).`,
         );
         return;
       }
@@ -334,6 +401,53 @@ export function EnvironmentManager({
     ? services.find((s) => s.moduleId === migrationEngine)
     : undefined;
 
+  const paletteItems: CommandPaletteItem[] = useMemo(() => {
+    const nav: CommandPaletteItem[] = [
+      {
+        id: 'nav-overview',
+        label: 'Ringkasan Stack & Layanan',
+        category: 'Navigasi',
+        keywords: 'overview home dashboard',
+        onSelect: () => setSection('overview'),
+      },
+      {
+        id: 'nav-sites',
+        label: 'Host & Virtual Host (.test + HTTPS)',
+        category: 'Navigasi',
+        keywords: 'vhost domain ssl',
+        onSelect: () => setSection('sites'),
+      },
+      {
+        id: 'nav-settings',
+        label: 'Pengaturan Port, PATH, Startup & Backup',
+        category: 'Navigasi',
+        keywords: 'settings backup startup path',
+        onSelect: () => setSection('settings'),
+      },
+      ...services.map((svc) => ({
+        id: `mod-${svc.moduleId}`,
+        label: `${svc.name}${svc.running ? ` (:${svc.port})` : ''}`,
+        category: svc.category,
+        hint: svc.activeVersion ? `v${svc.activeVersion}` : 'belum terpasang',
+        onSelect: () => {
+          setSection(svc.moduleId);
+          setModuleTab(svc.installedVersions.length > 0 ? 'service' : 'versions');
+        },
+      })),
+      ...(statusData?.sites ?? []).map((site) => ({
+        id: `site-${site.id}`,
+        label: `Buka ${site.sslEnabled ? 'https' : 'http'}://${site.domain}`,
+        category: 'Site',
+        hint: site.documentRoot,
+        onSelect: () =>
+          openUrlSafely(
+            `${site.sslEnabled ? 'https' : 'http'}://${site.domain}${!site.sslEnabled && site.httpPort !== 80 ? `:${site.httpPort}` : ''}`,
+          ),
+      })),
+    ];
+    return nav;
+  }, [services, statusData?.sites]);
+
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-[var(--color-background)] text-[var(--color-foreground)] md:flex-row">
       <EnvSidebar
@@ -350,6 +464,7 @@ export function EnvironmentManager({
         onBack={onBack}
         onCheckAppUpdate={() => void handleCheckAppUpdate()}
         onStopAll={() => void api.stopAllEnvServices().then(() => loadAll(false))}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 
       <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-5">
@@ -467,6 +582,7 @@ export function EnvironmentManager({
               onChangeTab={setModuleTab}
               onStart={(id) => void handleStart(id)}
               onStop={(id) => void handleStop(id)}
+              onReloadService={handleReloadService}
               onConnectDb={(id) => void handleConnectDb(id)}
               onInstallVersion={(id, ver) => void handleInstallVersion(id, ver)}
               onRefreshCatalog={() => {
@@ -495,6 +611,7 @@ export function EnvironmentManager({
               services={services}
               onChanged={() => loadAll(false)}
               onNotice={setNotice}
+              onError={reportError}
             />
           ) : (
             <EnvOverviewPanel
@@ -543,6 +660,25 @@ export function EnvironmentManager({
           await loadAll(false);
         }}
         onError={reportError}
+      />
+
+      <EnvStartupUpdateModal
+        open={startupPopupOpen}
+        updateInfo={appUpdate}
+        downloading={downloadingAppUpdate}
+        downloadPct={appDownloadPct}
+        onClose={() => setStartupPopupOpen(false)}
+        onDownload={() => {
+          setStartupPopupOpen(false);
+          void handleDownloadAppUpdate();
+        }}
+      />
+
+      <CommandPaletteModal
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        items={paletteItems}
+        placeholder="Cari modul (nginx, php, redis...), host .test, atau pengaturan..."
       />
     </div>
   );

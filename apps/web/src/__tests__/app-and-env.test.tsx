@@ -3,6 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, type EnvCatalogResponse, type EnvStatusResponse } from '../api.js';
 import { App } from '../App.js';
 import { EnvironmentManager } from '../components/EnvironmentManager.js';
+import { RedisWorkspace } from '../components/RedisWorkspace.js';
+import { compileBlocksToSql } from '../components/SqlBlockBuilder.js';
+import { CreateTablePage } from '../components/TableBuilder.js';
+import type { DesktopUpdateInfo } from '../components/env/types.js';
 
 function createSampleStatus(): EnvStatusResponse {
   return {
@@ -283,14 +287,137 @@ describe('BentoEnv Frontend', () => {
     expect(await screen.findByText(/Port :3306 Sedang Dipakai/i)).toBeTruthy();
     expect(conflictSpy).toHaveBeenCalledWith('mysql', { resolution: undefined });
 
-    // Settings Auto-Start toggle
+    // Settings Auto-Start toggle + Auto-Backup controls
     const settingsSpy = vi.spyOn(api, 'updateEnvSettings').mockResolvedValue({
       settings: { ...status.settings, autoStartOnLaunch: true },
+    });
+    vi.spyOn(api, 'listEnvBackups').mockResolvedValue({
+      backups: [],
+      backupsDir: 'C:\\Users\\Dev\\.bentoenv\\backups',
     });
     fireEvent.click(screen.getByRole('button', { name: /Port, PATH & Auto-Start/i }));
     expect(await screen.findByText(/Auto-Start Service Saat BentoEnv Dibuka/i)).toBeTruthy();
     const toggleButtons = screen.getAllByRole('button', { name: /^Nonaktif$/i });
-    fireEvent.click(toggleButtons[toggleButtons.length - 1]);
+    fireEvent.click(toggleButtons[1]);
     await waitFor(() => expect(settingsSpy).toHaveBeenCalledWith({ autoStartOnLaunch: true }));
+  });
+
+  it('opens startup GitHub update popup, triggers Ctrl+K palette, site desktop tools, and Redis browser', async () => {
+    const status = createSampleStatus();
+    vi.spyOn(api, 'getEnvStatus').mockResolvedValue(status);
+    vi.spyOn(api, 'getEnvCatalog').mockResolvedValue(createSampleCatalog());
+
+    const openExternalSpy = vi.fn().mockResolvedValue(true);
+    const openFolderSpy = vi.fn().mockResolvedValue(true);
+    const openVsCodeSpy = vi.fn().mockResolvedValue(true);
+    const openTerminalSpy = vi.fn().mockResolvedValue(true);
+
+    const startupUpdate: DesktopUpdateInfo = {
+      status: 'update-available',
+      currentVersion: '0.2.1',
+      latestVersion: '0.3.0',
+      tagName: 'v0.3.0',
+      releaseUrl: 'https://github.com/RezaShptrx/BentoEnv/releases/tag/v0.3.0',
+      releaseNotes: '- Fitur v0.3.0 baru',
+      checkedAt: '2026-12-14T12:00:00Z',
+      isStartupCheck: true,
+    };
+
+    window.bentoDesktop = {
+      isDesktopApp: true,
+      platform: 'win32',
+      pickFolder: vi.fn().mockResolvedValue(null),
+      openExternal: openExternalSpy,
+      quitAndStopAll: vi.fn().mockResolvedValue(undefined),
+      getAppVersion: vi.fn().mockResolvedValue('0.2.1'),
+      getUpdateStatus: vi.fn().mockResolvedValue(startupUpdate),
+      openPathFolder: openFolderSpy,
+      openSiteVsCode: openVsCodeSpy,
+      openSiteTerminal: openTerminalSpy,
+    };
+
+    render(<EnvironmentManager theme="dark" onToggleTheme={() => {}} />);
+
+    // Startup GitHub update pop-up appears automatically
+    expect(await screen.findByRole('button', { name: /Buka Halaman GitHub Update/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Buka Halaman GitHub Update/i }));
+    expect(openExternalSpy).toHaveBeenCalledWith(startupUpdate.releaseUrl);
+
+    fireEvent.click(screen.getByRole('button', { name: /Nanti Saja/i }));
+
+    // Ctrl+K Command Palette navigates cleanly to Sites
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const paletteInput = await screen.findByLabelText(/Cari perintah atau navigasi cepat/i);
+    fireEvent.change(paletteInput, { target: { value: 'Virtual Host' } });
+    fireEvent.keyDown(paletteInput, { key: 'Enter' });
+
+    // Sites quick desktop actions call IPC bridges
+    expect(await screen.findByText('toko.test')).toBeTruthy();
+    fireEvent.click(screen.getByTitle('Buka Folder Proyek'));
+    fireEvent.click(screen.getByTitle('Buka di VS Code'));
+    fireEvent.click(screen.getByTitle('Buka di Terminal (PATH BentoEnv aktif)'));
+    await waitFor(() => {
+      expect(openFolderSpy).toHaveBeenCalledWith('C:\\projects\\toko');
+      expect(openVsCodeSpy).toHaveBeenCalledWith('C:\\projects\\toko');
+      expect(openTerminalSpy).toHaveBeenCalledWith('C:\\projects\\toko');
+    });
+
+    cleanup();
+    // Refactored modules preserve exports
+    expect(
+      compileBlocksToSql([
+        { id: '1', kind: 'SELECT', columns: '*' },
+        { id: '2', kind: 'FROM', table: 'users' },
+      ]),
+    ).toContain('FROM `users`');
+
+    render(
+      <CreateTablePage
+        connId="c1"
+        database="app_db"
+        existingTables={[]}
+        onCancel={() => {}}
+        onCreated={() => {}}
+      />,
+    );
+    expect(await screen.findByText(/Buat Tabel Baru/i)).toBeTruthy();
+
+    cleanup();
+    vi.spyOn(api, 'scanRedisKeys').mockResolvedValue({
+      nextCursor: '0',
+      keys: [{ key: 'user:1', type: 'string', ttl: 120 }],
+    });
+    vi.spyOn(api, 'getRedisInfo').mockResolvedValue({
+      version: '7.4.0',
+      usedMemoryHuman: '1.2M',
+      connectedClients: '1',
+      dbSize: 1,
+    });
+    vi.spyOn(api, 'getRedisKey').mockResolvedValue({
+      key: 'user:1',
+      type: 'string',
+      ttl: 120,
+      value: 'halo redis',
+    });
+
+    render(
+      <RedisWorkspace
+        connection={{
+          id: 'r1',
+          name: 'Redis Test',
+          engine: 'redis',
+          host: '127.0.0.1',
+          port: 6379,
+          user: '',
+          database: '0',
+        }}
+        theme="dark"
+        onToggleTheme={() => {}}
+        onDisconnect={() => {}}
+      />,
+    );
+    const keyBtn = await screen.findByText('user:1');
+    fireEvent.click(keyBtn);
+    expect(await screen.findByDisplayValue('halo redis')).toBeTruthy();
   });
 });

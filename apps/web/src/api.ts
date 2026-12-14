@@ -609,6 +609,74 @@ export const api = {
   stopAllEnvServices: () =>
     request<{ ok: boolean }>('/api/env/services/stop-all', { method: 'POST' }),
 
+  reloadEnvService: (moduleId: EnvStackModuleId) =>
+    request<EnvReloadServiceOutcome>(
+      `/api/env/services/${encodeURIComponent(moduleId)}/reload`,
+      { method: 'POST' },
+    ),
+
+  listEnvBackups: () =>
+    request<{ backups: EnvBackupEntry[]; backupsDir: string }>('/api/env/backups'),
+
+  runEnvBackup: (engines?: Array<'mysql' | 'mariadb' | 'postgres'>) =>
+    request<EnvBackupRunResult>('/api/env/backups/run', {
+      method: 'POST',
+      body: JSON.stringify(engines ? { engines } : {}),
+    }),
+
+  deleteEnvBackup: (fileName: string) =>
+    request<{ ok: boolean }>(`/api/env/backups/${encodeURIComponent(fileName)}`, {
+      method: 'DELETE',
+    }),
+
+  getEnvBackupDownloadUrl: (fileName: string) =>
+    `/api/env/backups/${encodeURIComponent(fileName)}/download`,
+
+  getRedisInfo: (connId: string, db = '0') =>
+    request<RedisServerSummary>(
+      `/api/redis/${encodeURIComponent(connId)}/info?db=${encodeURIComponent(db)}`,
+    ),
+
+  scanRedisKeys: (connId: string, params?: { pattern?: string; cursor?: string; count?: number; db?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.pattern) qs.set('pattern', params.pattern);
+    if (params?.cursor) qs.set('cursor', params.cursor);
+    if (params?.count) qs.set('count', String(params.count));
+    if (params?.db) qs.set('db', params.db);
+    return request<{ nextCursor: string; keys: RedisKeySummary[] }>(
+      `/api/redis/${encodeURIComponent(connId)}/keys?${qs.toString()}`,
+    );
+  },
+
+  getRedisKey: (connId: string, key: string, db = '0') =>
+    request<RedisKeyDetail>(
+      `/api/redis/${encodeURIComponent(connId)}/key?key=${encodeURIComponent(key)}&db=${encodeURIComponent(db)}`,
+    ),
+
+  setRedisKey: (connId: string, payload: { key: string; value: string; ttlSeconds?: number; db?: string }) =>
+    request<RedisKeyDetail>(`/api/redis/${encodeURIComponent(connId)}/key`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  setRedisKeyTtl: (connId: string, payload: { key: string; ttlSeconds: number; db?: string }) =>
+    request<RedisKeyDetail>(`/api/redis/${encodeURIComponent(connId)}/key/ttl`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteRedisKey: (connId: string, key: string, db = '0') =>
+    request<{ ok: boolean; deleted: number }>(
+      `/api/redis/${encodeURIComponent(connId)}/key?key=${encodeURIComponent(key)}&db=${encodeURIComponent(db)}`,
+      { method: 'DELETE' },
+    ),
+
+  flushRedisDb: (connId: string, db = '0') =>
+    request<{ ok: boolean }>(`/api/redis/${encodeURIComponent(connId)}/flush`, {
+      method: 'POST',
+      body: JSON.stringify({ db, confirmText: 'FLUSHDB' }),
+    }),
+
   getEnvServiceLogs: (moduleId: EnvStackModuleId) =>
     request<{ logs: string }>(`/api/env/services/${encodeURIComponent(moduleId)}/logs`),
 
@@ -723,6 +791,8 @@ export interface EnvServiceStatusInfo {
   executablePath: string | null;
   dataDir: string | null;
   lastError: string | null;
+  cpuPercent?: number | null;
+  memoryMb?: number | null;
 }
 
 export interface EnvDownloadJobState {
@@ -745,6 +815,9 @@ export interface EnvSettings {
   customPorts: Partial<Record<EnvStackModuleId, number>>;
   autoStartOnLaunch: boolean;
   autoStartModules: EnvStackModuleId[];
+  autoBackupEnabled?: boolean;
+  autoBackupIntervalHours?: number;
+  autoBackupRetention?: number;
 }
 
 export interface EnvVHostSiteConfig {
@@ -859,4 +932,46 @@ export interface EnvStartServiceResult {
   conflict?: EnvPortConflictInfo;
   status?: EnvServiceStatusInfo;
   syncedConnectionId?: string;
+}
+
+export interface EnvReloadServiceOutcome {
+  ok: boolean;
+  mode: 'graceful_reload' | 'restarted' | 'not_running';
+  status?: EnvServiceStatusInfo;
+  message: string;
+}
+
+export interface EnvBackupEntry {
+  fileName: string;
+  engine: 'mysql' | 'mariadb' | 'postgres';
+  version: string;
+  databases: string[];
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export interface EnvBackupRunResult {
+  created: EnvBackupEntry[];
+  prunedFiles: string[];
+  skippedReason?: string;
+}
+
+export interface RedisServerSummary {
+  version: string;
+  usedMemoryHuman: string;
+  connectedClients: string;
+  dbSize: number;
+}
+
+export interface RedisKeySummary {
+  key: string;
+  type: string;
+  ttl: number;
+}
+
+export interface RedisKeyDetail {
+  key: string;
+  type: string;
+  ttl: number;
+  value: unknown;
 }

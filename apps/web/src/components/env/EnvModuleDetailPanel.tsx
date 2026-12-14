@@ -7,6 +7,7 @@ import {
   HardDrive,
   Play,
   RefreshCw,
+  RotateCcw,
   Search,
   Settings,
   Square,
@@ -39,6 +40,7 @@ interface EnvModuleDetailPanelProps {
   onChangeTab: (tab: ModuleDetailTab) => void;
   onStart: (moduleId: EnvStackModuleId) => void;
   onStop: (moduleId: EnvStackModuleId) => void;
+  onReloadService: (moduleId: EnvStackModuleId) => Promise<void>;
   onConnectDb: (moduleId: EnvStackModuleId) => void;
   onInstallVersion: (moduleId: EnvStackModuleId, version: string) => void;
   onRefreshCatalog: () => void;
@@ -63,6 +65,7 @@ export function EnvModuleDetailPanel({
   onChangeTab,
   onStart,
   onStop,
+  onReloadService,
   onConnectDb,
   onInstallVersion,
   onRefreshCatalog,
@@ -91,6 +94,7 @@ export function EnvModuleDetailPanel({
   });
 
   const isDb = service.category === 'database';
+  const canOpenClient = isDb || service.moduleId === 'redis';
   const distinctBranches = new Set(service.installedVersions.map((v) => v.majorMinor));
   const canMigrateDb =
     isDb &&
@@ -123,6 +127,11 @@ export function EnvModuleDetailPanel({
                 v{service.activeVersion}
               </span>
             )}
+            {service.running && service.memoryMb !== null && service.memoryMb !== undefined && (
+              <span className="rounded border border-[#38BDF8]/40 bg-[#38BDF8]/10 px-2 py-0.5 font-mono text-[11px] text-[#38BDF8]">
+                CPU {service.cpuPercent ?? 0}% • RAM {service.memoryMb} MB
+              </span>
+            )}
           </div>
           <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
             {manifestModule.description}
@@ -132,15 +141,28 @@ export function EnvModuleDetailPanel({
         <div className="flex flex-wrap items-center gap-2">
           {service.isServiceDaemon &&
             (service.running ? (
-              <button
-                type="button"
-                disabled={busyModule === service.moduleId}
-                onClick={() => onStop(service.moduleId)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-destructive)] px-3.5 text-xs font-semibold text-[var(--color-destructive)] hover:bg-[#EF4444]/10"
-              >
-                <Square className="h-3.5 w-3.5" />
-                Stop Service
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={busyModule === service.moduleId}
+                  onClick={() => void onReloadService(service.moduleId)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-input-border)] bg-[var(--color-background)] px-3 text-xs font-medium text-[var(--color-foreground)] hover:bg-[var(--color-muted)] disabled:opacity-40"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 text-[#38BDF8]" />
+                  {service.moduleId === 'nginx' || service.moduleId === 'apache'
+                    ? 'Reload Config'
+                    : 'Restart'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busyModule === service.moduleId}
+                  onClick={() => onStop(service.moduleId)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-destructive)] px-3.5 text-xs font-semibold text-[var(--color-destructive)] hover:bg-[#EF4444]/10"
+                >
+                  <Square className="h-3.5 w-3.5" />
+                  Stop Service
+                </button>
+              </>
             ) : (
               <button
                 type="button"
@@ -153,14 +175,18 @@ export function EnvModuleDetailPanel({
               </button>
             ))}
 
-          {isDb && service.running && (
+          {canOpenClient && service.running && (
             <button
               type="button"
               onClick={() => onConnectDb(service.moduleId)}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-accent)] px-3 text-xs font-semibold text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10"
             >
               <Database className="h-3.5 w-3.5" />
-              {window.bentoDesktop?.isDesktopApp ? 'Buka DB di Browser' : 'Buka di DB Client'}
+              {service.moduleId === 'redis'
+                ? 'Buka Redis Browser'
+                : window.bentoDesktop?.isDesktopApp
+                  ? 'Buka DB di Browser'
+                  : 'Buka di DB Client'}
             </button>
           )}
 
@@ -570,6 +596,7 @@ export function EnvModuleDetailPanel({
             onNotice(msg);
             void onChanged();
           }}
+          onReloadService={onReloadService}
           onError={onError}
         />
       ) : (

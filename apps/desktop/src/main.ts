@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -199,17 +200,34 @@ async function runUpdateCheck(options: { silent?: boolean } = {}): Promise<Deskt
     currentVersion: app.getVersion(),
     preferPortable: Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
   });
-  if (result.status !== 'error' || !latestUpdateInfo || !options.silent) {
-    latestUpdateInfo = result;
+  const enriched: DesktopUpdateCheckResult = {
+    ...result,
+    isStartupCheck: Boolean(options.silent),
+  };
+  if (enriched.status !== 'error' || !latestUpdateInfo || !options.silent) {
+    latestUpdateInfo = enriched;
   }
   refreshTrayMenu();
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('bento:update-status', latestUpdateInfo);
   }
-  if (result.status === 'update-available' && result.latestVersion) {
-    tray?.setToolTip(`BentoEnv — Tersedia v${result.latestVersion}`);
+  if (enriched.status === 'update-available' && enriched.latestVersion) {
+    tray?.setToolTip(`BentoEnv — Tersedia v${enriched.latestVersion}`);
+    if (options.silent && process.platform === 'win32' && tray) {
+      try {
+        tray.displayBalloon({
+          title: `Update BentoEnv v${enriched.latestVersion} Tersedia`,
+          content: 'Klik notifikasi ini untuk membuka halaman rilis GitHub.',
+        });
+        tray.once('balloon-click', () => {
+          void shell.openExternal(enriched.releaseUrl);
+        });
+      } catch {
+        // Abaikan jika balon notifikasi OS tidak tersedia
+      }
+    }
   }
-  return result;
+  return enriched;
 }
 
 function buildTrayMenu(startUrl: string): Electron.Menu {
@@ -291,8 +309,87 @@ function createSystemTray(startUrl: string): void {
   });
 }
 
+function isSafeExistingDirectory(dirPath: string): string | null {
+  if (typeof dirPath !== 'string' || !dirPath.trim()) return null;
+  const resolved = path.resolve(dirPath.trim());
+  if (/[&|<>^"`!\0]/.test(resolved)) return null;
+  try {
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
+      return resolved;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function getBentoActiveBinDir(): string {
+  const homeDir = process.env.BENTOENV_HOME || path.join(os.homedir(), '.bentoenv');
+  return path.join(path.resolve(homeDir), 'bin', 'active');
+}
+
 function registerIpcHandlers(): void {
   ipcMain.handle('bento:get-app-version', () => app.getVersion());
+
+  ipcMain.handle('bento:get-login-item', () => {
+    return Boolean(app.getLoginItemSettings().openAtLogin);
+  });
+
+  ipcMain.handle('bento:set-login-item', (_ev, enabled: boolean) => {
+    const openAtLogin = Boolean(enabled);
+    app.setLoginItemSettings({ openAtLogin, args: [] });
+    return Boolean(app.getLoginItemSettings().openAtLogin);
+  });
+
+  ipcMain.handle('bento:open-path-folder', async (_ev, dirPath: string) => {
+    const safeDir = isSafeExistingDirectory(dirPath);
+    if (!safeDir) return false;
+    const errText = await shell.openPath(safeDir);
+    return errText === '';
+  });
+
+  ipcMain.handle('bento:open-site-vscode', async (_ev, dirPath: string) => {
+    const safeDir = isSafeExistingDirectory(dirPath);
+    if (!safeDir) return false;
+    const child = spawn('cmd.exe', ['/c', 'code', safeDir], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    child.unref();
+    return true;
+  });
+
+  ipcMain.handle('bento:open-site-terminal', async (_ev, dirPath: string) => {
+    const safeDir = isSafeExistingDirectory(dirPath);
+    if (!safeDir) return false;
+    const activeBin = getBentoActiveBinDir();
+    const envWithBin = {
+      ...process.env,
+      PATH: `${activeBin}${path.delimiter}${process.env.PATH ?? ''}`,
+    };
+    const wtChild = spawn('wt.exe', ['-d', safeDir], {
+      cwd: safeDir,
+      env: envWithBin,
+      detached: true,
+      stdio: 'ignore',
+    });
+    wtChild.once('error', () => {
+      const cmdChild = spawn(
+        'cmd.exe',
+        ['/c', 'start', 'BentoEnv Terminal', '/D', safeDir, 'cmd.exe'],
+        {
+          cwd: safeDir,
+          env: envWithBin,
+          detached: true,
+          stdio: 'ignore',
+        },
+      );
+      cmdChild.unref();
+    });
+    wtChild.unref();
+    return true;
+  });
 
   ipcMain.handle('bento:pick-folder', async () => {
     if (!mainWindow) return null;

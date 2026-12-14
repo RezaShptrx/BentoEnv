@@ -40,6 +40,10 @@ export class BentoPaths {
     return path.join(this.homeDir, 'pids');
   }
 
+  get backupsDir(): string {
+    return path.join(this.homeDir, 'backups');
+  }
+
   get sitesDir(): string {
     return path.join(this.homeDir, 'sites');
   }
@@ -124,6 +128,7 @@ export class BentoPaths {
       this.dataRoot,
       this.logsDir,
       this.pidsDir,
+      this.backupsDir,
       this.sitesDir,
       this.certsDir,
       this.sslSitesDir,

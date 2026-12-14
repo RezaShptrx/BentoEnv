@@ -6,6 +6,7 @@ import {
   Layers,
   Menu,
   Moon,
+  Search,
   Settings,
   Square,
   Sun,
@@ -29,6 +30,7 @@ interface EnvSidebarProps {
   onBack?: () => void;
   onCheckAppUpdate: () => void;
   onStopAll: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
 const CATEGORY_GROUPS: Array<{
@@ -55,6 +57,7 @@ export function EnvSidebar({
   onBack,
   onCheckAppUpdate,
   onStopAll,
+  onOpenCommandPalette,
 }: EnvSidebarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const runningCount = services.filter((s) => s.running).length;
@@ -133,6 +136,24 @@ export function EnvSidebar({
         aria-label="Navigasi BentoEnv"
       >
         <div className="space-y-0.5">
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenCommandPalette();
+                setMobileOpen(false);
+              }}
+              className="mb-1.5 flex min-h-[32px] w-full items-center justify-between rounded-md border border-[var(--color-input-border)] bg-[var(--color-background)] px-2.5 text-[11px] text-[var(--color-muted-foreground)] hover:border-[var(--color-accent)] hover:text-[var(--color-foreground)]"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Search className="h-3 w-3" />
+                Lompat Cepat
+              </span>
+              <kbd className="rounded border border-[var(--color-border)] px-1 font-mono text-[10px]">
+                Ctrl+K
+              </kbd>
+            </button>
+          )}
           <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-muted-foreground)]">
             Workspace
           </p>

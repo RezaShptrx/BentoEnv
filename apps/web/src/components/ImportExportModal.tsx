@@ -1,7 +1,6 @@
 import type { FriendlyError } from '@simpledb/core';
 import { Download, FileCode2, Upload } from 'lucide-react';
 import { useState, type ChangeEvent } from 'react';
-import * as XLSX from 'xlsx';
 import { api, ApiError } from '../api.js';
 import { FriendlyErrorAlert } from './FriendlyErrorAlert.js';
 import { Modal } from './Modal.js';
@@ -69,6 +68,7 @@ export function ImportExportModal({
 
     if (lower.endsWith('.xlsx') || lower.endsWith('.xls')) {
       const buf = await file.arrayBuffer();
+      const XLSX = await import('xlsx');
       const wb = XLSX.read(buf, { type: 'array' });
       const firstSheet = wb.SheetNames[0];
       if (!firstSheet) {

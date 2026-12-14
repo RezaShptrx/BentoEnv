@@ -1,4 +1,4 @@
-import { CheckCircle2, RefreshCw, Save, Search } from 'lucide-react';
+import { CheckCircle2, RefreshCw, RotateCcw, Save, Search } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   api,
@@ -7,12 +7,14 @@ import {
   type EnvPhpExtensionInfo,
   type EnvServiceStatusInfo,
   type EnvSettings,
+  type EnvStackModuleId,
 } from '../../api.js';
 
 interface EnvConfigEditorProps {
   service: EnvServiceStatusInfo;
   settings?: EnvSettings;
   onSettingsSaved: (msg: string) => void;
+  onReloadService?: (moduleId: EnvStackModuleId) => Promise<void>;
   onError: (err: unknown) => void;
 }
 
@@ -20,6 +22,7 @@ export function EnvConfigEditor({
   service,
   settings,
   onSettingsSaved,
+  onReloadService,
   onError,
 }: EnvConfigEditorProps) {
   const [portInput, setPortInput] = useState(
@@ -81,15 +84,19 @@ export function EnvConfigEditor({
     }
   };
 
-  const handleSaveConfigText = async () => {
+  const handleSaveConfigText = async (reloadAfterSave = false) => {
     setSavingConfig(true);
     try {
       const res = await api.saveEnvModuleConfig(service.moduleId, editorText);
       setConfigData(res.config);
       setEditorText(res.config.content);
-      onSettingsSaved(
-        `${res.config.fileName} berhasil disimpan.${service.running ? ' Restart service agar perubahan berlaku.' : ''}`,
-      );
+      if (reloadAfterSave && onReloadService) {
+        await onReloadService(service.moduleId);
+      } else {
+        onSettingsSaved(
+          `${res.config.fileName} berhasil disimpan.${service.running ? ' Reload atau restart service agar perubahan berlaku.' : ''}`,
+        );
+      }
     } catch (err) {
       onError(err instanceof ApiError && err.friendly ? err.friendly : 'Gagal menyimpan konfigurasi.');
     } finally {
@@ -229,7 +236,7 @@ export function EnvConfigEditor({
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={loadingConfig}
@@ -240,15 +247,30 @@ export function EnvConfigEditor({
                 Muat Ulang
               </button>
               {configData?.editable && (
-                <button
-                  type="button"
-                  disabled={savingConfig}
-                  onClick={() => void handleSaveConfigText()}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded bg-[var(--color-accent)] px-3.5 font-semibold text-[var(--color-on-accent)] disabled:opacity-50"
-                >
-                  <Save className="h-3.5 w-3.5" />
-                  {savingConfig ? 'Menyimpan...' : 'Simpan Konfigurasi'}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={savingConfig}
+                    onClick={() => void handleSaveConfigText(false)}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded border border-[var(--color-input-border)] bg-[var(--color-background)] px-3 font-semibold text-[var(--color-foreground)] hover:bg-[var(--color-muted)] disabled:opacity-50"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {savingConfig ? 'Menyimpan...' : 'Simpan'}
+                  </button>
+                  {service.isServiceDaemon && onReloadService && (
+                    <button
+                      type="button"
+                      disabled={savingConfig || !service.running}
+                      onClick={() => void handleSaveConfigText(true)}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded bg-[var(--color-accent)] px-3.5 font-semibold text-[var(--color-on-accent)] hover:brightness-110 disabled:opacity-50"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      {service.moduleId === 'nginx' || service.moduleId === 'apache'
+                        ? 'Simpan & Reload'
+                        : 'Simpan & Restart Service'}
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>
