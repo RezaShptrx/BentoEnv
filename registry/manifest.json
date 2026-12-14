@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-13T07:11:16.591Z",
+  "updatedAt": "2026-12-14T02:52:04.802Z",
   "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 10 module BentoEnv.",
   "modules": [
     {
@@ -558,6 +558,15 @@
       ],
       "versions": [
         {
+          "version": "1.35.1",
+          "majorMinor": "1.35",
+          "platform": "win-x64",
+          "downloadUrl": "https://github.com/axllent/mailpit/releases/download/v1.35.1/mailpit-windows-amd64.zip",
+          "sizeBytes": 11399149,
+          "archiveType": "zip",
+          "releasedAt": "2026-12-13T07:21:23Z"
+        },
+        {
           "version": "1.35.0",
           "majorMinor": "1.35",
           "platform": "win-x64",
@@ -619,15 +628,6 @@
           "sizeBytes": 10640632,
           "archiveType": "zip",
           "releasedAt": "2026-10-15T05:02:13Z"
-        },
-        {
-          "version": "1.31.5",
-          "majorMinor": "1.31",
-          "platform": "win-x64",
-          "downloadUrl": "https://github.com/axllent/mailpit/releases/download/v1.31.5/mailpit-windows-amd64.zip",
-          "sizeBytes": 10639460,
-          "archiveType": "zip",
-          "releasedAt": "2026-10-11T00:48:02Z"
         }
       ]
     },
