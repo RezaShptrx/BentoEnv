@@ -21,6 +21,7 @@ const ALLOWED_MODULES = new Set<StackModuleId>([
   'composer',
   'nginx',
   'apache',
+  'phpmyadmin',
 ]);
 
 function assertModuleId(raw: string): StackModuleId {

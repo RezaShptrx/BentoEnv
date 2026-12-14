@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-14T02:52:04.802Z",
-  "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 10 module BentoEnv.",
+  "updatedAt": "2026-12-14T15:10:52.370Z",
+  "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 11 module BentoEnv.",
   "modules": [
     {
       "id": "mysql",
@@ -1198,6 +1198,37 @@
           "downloadUrl": "https://www.apachelounge.com/download/VS17/binaries/httpd-2.4.66-251206-Win64-VS17.zip",
           "sizeBytes": 11527838,
           "archiveType": "zip"
+        }
+      ]
+    },
+    {
+      "id": "phpmyadmin",
+      "name": "phpMyAdmin",
+      "category": "devtools",
+      "description": "Antarmuka web phpMyAdmin klasik untuk mengakses MySQL & MariaDB (:8090).",
+      "defaultPort": 8090,
+      "isServiceDaemon": true,
+      "cliBinaries": [],
+      "versions": [
+        {
+          "version": "5.2.3",
+          "majorMinor": "5.2",
+          "platform": "win-x64",
+          "downloadUrl": "https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.zip",
+          "sha256": "2d2e13c735366d318425c78e4ee2cc8fc648d77faba3ddea2cd516e43885733f",
+          "sizeBytes": 16431330,
+          "archiveType": "zip",
+          "releasedAt": "2025-10-08"
+        },
+        {
+          "version": "4.9.11",
+          "majorMinor": "4.9",
+          "platform": "win-x64",
+          "downloadUrl": "https://files.phpmyadmin.net/phpMyAdmin/4.9.11/phpMyAdmin-4.9.11-all-languages.zip",
+          "sha256": "d17c762d312b85ae3a8a2c452633372f686502c7c2682f9ef0e8a844fa0ff1b0",
+          "sizeBytes": 11155498,
+          "archiveType": "zip",
+          "releasedAt": "2023-02-08"
         }
       ]
     }

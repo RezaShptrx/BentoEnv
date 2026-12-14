@@ -381,6 +381,39 @@ export function EnvironmentManager({
     }
   };
 
+  const handleOpenPhpMyAdmin = async () => {
+    const pmaSvc = statusData?.services.find((s) => s.moduleId === 'phpmyadmin');
+    if (!pmaSvc || pmaSvc.installedVersions.length === 0) {
+      setSection('phpmyadmin');
+      setModuleTab('versions');
+      setNotice('Pasang phpMyAdmin (dan PHP) terlebih dahulu agar dapat membuka phpMyAdmin klasik.');
+      return;
+    }
+    if (pmaSvc.running && pmaSvc.port) {
+      openUrlSafely(`http://127.0.0.1:${pmaSvc.port}`);
+      return;
+    }
+    setBusyModule('phpmyadmin');
+    setError(null);
+    try {
+      const res = await api.startEnvService('phpmyadmin');
+      if (res.requiresResolution && res.conflict) {
+        setConflictModal({ moduleId: 'phpmyadmin', conflict: res.conflict });
+        return;
+      }
+      await loadAll(false);
+      const port = res.status?.port ?? pmaSvc.defaultPort ?? 8090;
+      openUrlSafely(`http://127.0.0.1:${port}`);
+      setNotice(`phpMyAdmin dijalankan dan dibuka di http://127.0.0.1:${port}`);
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.friendly ? err.friendly : 'Gagal menjalankan phpMyAdmin.',
+      );
+    } finally {
+      setBusyModule(null);
+    }
+  };
+
   const handleInstallVersion = async (moduleId: EnvStackModuleId, version: string) => {
     setError(null);
     setNotice(null);
@@ -584,6 +617,7 @@ export function EnvironmentManager({
               onStop={(id) => void handleStop(id)}
               onReloadService={handleReloadService}
               onConnectDb={(id) => void handleConnectDb(id)}
+              onOpenPhpMyAdmin={() => void handleOpenPhpMyAdmin()}
               onInstallVersion={(id, ver) => void handleInstallVersion(id, ver)}
               onRefreshCatalog={() => {
                 setRefreshingCatalog(true);

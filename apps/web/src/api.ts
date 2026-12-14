@@ -754,7 +754,8 @@ export type EnvStackModuleId =
   | 'php'
   | 'composer'
   | 'nginx'
-  | 'apache';
+  | 'apache'
+  | 'phpmyadmin';
 
 export type EnvPortPriorityPolicy = 'confirm_takeover' | 'auto_takeover' | 'auto_shift';
 

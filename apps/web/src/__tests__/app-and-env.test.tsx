@@ -420,4 +420,79 @@ describe('BentoEnv Frontend', () => {
     fireEvent.click(keyBtn);
     expect(await screen.findByDisplayValue('halo redis')).toBeTruthy();
   });
+
+  it('offers Buka di phpMyAdmin option for running MySQL and launches phpMyAdmin service', async () => {
+    const status = createSampleStatus();
+    status.services[0] = {
+      ...status.services[0],
+      running: true,
+      pid: 9999,
+      port: 3306,
+      portMode: 'primary',
+    };
+    status.services.push({
+      moduleId: 'phpmyadmin',
+      name: 'phpMyAdmin',
+      category: 'devtools',
+      isServiceDaemon: true,
+      defaultPort: 8090,
+      activeVersion: '5.2.3',
+      installedVersions: [
+        {
+          moduleId: 'phpmyadmin',
+          version: '5.2.3',
+          majorMinor: '5.2',
+          installDir: 'C:\\Users\\Dev\\.bentoenv\\bin\\phpmyadmin\\5.2.3',
+          executablePath: 'C:\\Users\\Dev\\.bentoenv\\bin\\phpmyadmin\\5.2.3\\index.php',
+          installedAt: '2026-12-14T00:00:00Z',
+        },
+      ],
+      running: false,
+      pid: null,
+      port: null,
+      portMode: 'idle',
+      executablePath: 'C:\\Users\\Dev\\.bentoenv\\bin\\phpmyadmin\\5.2.3\\index.php',
+      dataDir: null,
+      lastError: null,
+    });
+
+    const cat = createSampleCatalog();
+    cat.manifest.modules.push({
+      id: 'phpmyadmin',
+      name: 'phpMyAdmin',
+      category: 'devtools',
+      description: 'phpMyAdmin klasik',
+      defaultPort: 8090,
+      isServiceDaemon: true,
+      cliBinaries: [],
+      versions: [],
+    });
+
+    vi.spyOn(api, 'getEnvStatus').mockResolvedValue(status);
+    vi.spyOn(api, 'getEnvCatalog').mockResolvedValue(cat);
+    const startSpy = vi.spyOn(api, 'startEnvService').mockResolvedValue({
+      ok: true,
+      status: { ...status.services[status.services.length - 1], running: true, port: 8090 },
+    });
+    const openExternalSpy = vi.fn().mockResolvedValue(true);
+    window.bentoDesktop = {
+      isDesktopApp: true,
+      platform: 'win32',
+      pickFolder: vi.fn().mockResolvedValue(null),
+      openExternal: openExternalSpy,
+      quitAndStopAll: vi.fn().mockResolvedValue(undefined),
+    };
+
+    render(<EnvironmentManager theme="dark" onToggleTheme={() => {}} />);
+    const mysqlBtns = await screen.findAllByRole('button', { name: /MySQL/i });
+    fireEvent.click(mysqlBtns[0]);
+    const pmaBtn = await screen.findByRole('button', { name: /Buka di phpMyAdmin/i });
+    expect(screen.getByRole('button', { name: /Buka DB di Browser/i })).toBeTruthy();
+
+    fireEvent.click(pmaBtn);
+    await waitFor(() => {
+      expect(startSpy).toHaveBeenCalledWith('phpmyadmin');
+      expect(openExternalSpy).toHaveBeenCalledWith('http://127.0.0.1:8090');
+    });
+  });
 });

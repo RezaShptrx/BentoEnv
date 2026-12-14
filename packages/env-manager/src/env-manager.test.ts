@@ -3,11 +3,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { validateBentoManifest } from './catalog.js';
+import { DEFAULT_MANIFEST_MODULES, validateBentoManifest } from './catalog.js';
 import {
   ensurePhpIniExists,
+  ensurePhpMyAdminConfig,
   listPhpExtensionsForDir,
   parsePhpExtensions,
+  resolveModuleConfigTarget,
   setPhpExtensionEnabled,
   togglePhpExtensionInDir,
   writeModuleConfig,
@@ -410,5 +412,35 @@ describe('process telemetry, graceful reload & backup pruning', () => {
     const runRes = await mgr.runBackupNow();
     expect(runRes.created).toEqual([]);
     expect(runRes.skippedReason).toMatch(/tidak ada service database/i);
+  });
+
+  it('includes phpmyadmin in catalog and manages config.inc.php port sync safely', () => {
+    expect(DEFAULT_MANIFEST_MODULES.some((m) => m.id === 'phpmyadmin')).toBe(true);
+
+    const pmaDir = makeTempDir();
+    const paths = new BentoPaths(makeTempDir());
+    const confPath = ensurePhpMyAdminConfig(pmaDir, { mysqlPort: 3307, mariadbPort: 3308 });
+    const raw1 = fs.readFileSync(confPath, 'utf8');
+    expect(raw1).toContain("$cfg['Servers'][$i]['port'] = '3307'");
+    expect(raw1).toContain("$cfg['Servers'][$i]['port'] = '3308'");
+    expect(raw1).toContain("$cfg['Servers'][$i]['AllowNoPassword'] = true");
+
+    ensurePhpMyAdminConfig(pmaDir, { mysqlPort: 3310, forceSyncPorts: true });
+    expect(fs.readFileSync(confPath, 'utf8')).toContain("$cfg['Servers'][$i]['port'] = '3310'");
+
+    const target = resolveModuleConfigTarget({
+      moduleId: 'phpmyadmin',
+      paths,
+      activeRecord: {
+        moduleId: 'phpmyadmin',
+        version: '5.2.3',
+        majorMinor: '5.2',
+        installDir: pmaDir,
+        executablePath: path.join(pmaDir, 'index.php'),
+        installedAt: '2026-12-14T00:00:00Z',
+      },
+    });
+    expect(target.editable).toBe(true);
+    expect(path.basename(target.filePath)).toBe('config.inc.php');
   });
 });

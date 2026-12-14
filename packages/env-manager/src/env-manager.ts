@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { createBaseManifest, DEFAULT_MANIFEST_MODULES, detectSystemBinaries, validateBentoManifest } from './catalog.js';
 import {
   ensurePhpIniExists,
+  ensurePhpMyAdminConfig,
   listPhpExtensionsForDir,
   readModuleConfig,
   togglePhpExtensionInDir,
@@ -138,6 +139,7 @@ const MODULE_EXE_MAP: Record<StackModuleId, string[]> = {
   composer: ['composer.phar', 'composer.bat'],
   nginx: ['nginx.exe', 'sbin/nginx'],
   apache: ['bin/httpd.exe', 'httpd.exe', 'Apache24/bin/httpd.exe'],
+  phpmyadmin: ['index.php'],
 };
 
 const MODULE_SHIM_MAP: Record<StackModuleId, Record<string, string[]>> = {
@@ -178,6 +180,7 @@ const MODULE_SHIM_MAP: Record<StackModuleId, Record<string, string[]>> = {
   apache: {
     httpd: ['bin/httpd.exe', 'Apache24/bin/httpd.exe'],
   },
+  phpmyadmin: {},
 };
 
 export class BentoEnvManager {
@@ -619,8 +622,8 @@ export class BentoEnvManager {
 
     const logFile = this.paths.serviceLogFile(moduleId);
     fs.mkdirSync(path.dirname(logFile), { recursive: true });
-    const logFd = fs.openSync(logFile, 'a');
 
+    let launchExe = rec.executablePath;
     let dataDir: string | null = null;
     let args: string[] = [];
     let spawnCwd = rec.installDir;
@@ -660,9 +663,34 @@ export class BentoEnvManager {
       spawnCwd = apacheRoot;
       const confPath = this.writeApacheMainConf(assignedPort, apacheRoot, logFile);
       args = ['-d', apacheRoot, '-f', confPath, '-D', 'FOREGROUND'];
+    } else if (moduleId === 'phpmyadmin') {
+      const phpRec = await this.resolveActiveRecord('php');
+      if (!phpRec) {
+        throw new Error('phpMyAdmin membutuhkan PHP. Silakan pasang modul PHP (FastCGI) terlebih dahulu.');
+      }
+      launchExe = findExe(phpRec.installDir, ['php.exe', 'bin/php']);
+      const phpIni = ensurePhpIniExists(phpRec.installDir);
+      for (const reqExt of ['mysqli', 'mbstring', 'openssl', 'pdo_mysql']) {
+        try {
+          togglePhpExtensionInDir(phpRec.installDir, reqExt, true);
+        } catch {
+          // Ekstensi mungkin sudah built-in atau belum tersedia di paket PHP
+        }
+      }
+      const mysqlPort =
+        this.running.get('mysql')?.port ?? settings.customPorts.mysql ?? 3306;
+      const mariadbPort =
+        this.running.get('mariadb')?.port ?? settings.customPorts.mariadb ?? 3306;
+      ensurePhpMyAdminConfig(rec.installDir, {
+        mysqlPort,
+        mariadbPort,
+        forceSyncPorts: true,
+      });
+      args = ['-c', phpIni, '-S', `127.0.0.1:${assignedPort}`, '-t', rec.installDir];
     }
 
-    const child = spawn(rec.executablePath, args, {
+    const logFd = fs.openSync(logFile, 'a');
+    const child = spawn(launchExe, args, {
       cwd: spawnCwd,
       stdio: ['ignore', logFd, logFd],
       windowsHide: true,
@@ -1047,6 +1075,7 @@ export class BentoEnvManager {
       'redis',
       'mailpit',
       'php',
+      'phpmyadmin',
       'nginx',
       'apache',
     ];

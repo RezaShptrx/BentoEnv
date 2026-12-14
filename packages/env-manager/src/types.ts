@@ -8,7 +8,8 @@ export type StackModuleId =
   | 'php'
   | 'composer'
   | 'nginx'
-  | 'apache';
+  | 'apache'
+  | 'phpmyadmin';
 
 export type ModuleCategory = 'database' | 'cache' | 'runtime' | 'webserver' | 'devtools';
 

@@ -42,6 +42,7 @@ export function EnvOverviewPanel({
   const installedCount = services.filter((s) => s.installedVersions.length > 0).length;
   const sslSitesCount = (statusData?.sites ?? []).filter((s) => s.sslEnabled).length;
   const mailpitSvc = services.find((s) => s.moduleId === 'mailpit');
+  const pmaSvc = services.find((s) => s.moduleId === 'phpmyadmin');
 
   return (
     <div className="space-y-5">
@@ -54,16 +55,28 @@ export function EnvOverviewPanel({
             {statusData?.homeDir}
           </p>
         </div>
-        {mailpitSvc?.running && (
-          <button
-            type="button"
-            onClick={() => openUrlSafely('http://127.0.0.1:8025')}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--color-input-border)] bg-[var(--color-card)] px-3 text-xs font-medium hover:border-[var(--color-accent)]"
-          >
-            <ExternalLink className="h-3.5 w-3.5 text-[var(--color-accent)]" />
-            Buka Mailpit Webmail (:8025)
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {pmaSvc?.running && pmaSvc.port && (
+            <button
+              type="button"
+              onClick={() => openUrlSafely(`http://127.0.0.1:${pmaSvc.port}`)}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--color-input-border)] bg-[var(--color-card)] px-3 text-xs font-medium hover:border-[var(--color-accent)]"
+            >
+              <ExternalLink className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+              Buka phpMyAdmin (:{pmaSvc.port})
+            </button>
+          )}
+          {mailpitSvc?.running && (
+            <button
+              type="button"
+              onClick={() => openUrlSafely('http://127.0.0.1:8025')}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--color-input-border)] bg-[var(--color-card)] px-3 text-xs font-medium hover:border-[var(--color-accent)]"
+            >
+              <ExternalLink className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+              Buka Mailpit Webmail (:8025)
+            </button>
+          )}
+        </div>
       </div>
 
       {/* KPI Summary Strip */}

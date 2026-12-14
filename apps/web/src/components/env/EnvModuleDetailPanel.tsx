@@ -42,6 +42,7 @@ interface EnvModuleDetailPanelProps {
   onStop: (moduleId: EnvStackModuleId) => void;
   onReloadService: (moduleId: EnvStackModuleId) => Promise<void>;
   onConnectDb: (moduleId: EnvStackModuleId) => void;
+  onOpenPhpMyAdmin?: () => void;
   onInstallVersion: (moduleId: EnvStackModuleId, version: string) => void;
   onRefreshCatalog: () => void;
   onReloadLogs: (moduleId: EnvStackModuleId) => void;
@@ -67,6 +68,7 @@ export function EnvModuleDetailPanel({
   onStop,
   onReloadService,
   onConnectDb,
+  onOpenPhpMyAdmin,
   onInstallVersion,
   onRefreshCatalog,
   onReloadLogs,
@@ -187,6 +189,30 @@ export function EnvModuleDetailPanel({
                 : window.bentoDesktop?.isDesktopApp
                   ? 'Buka DB di Browser'
                   : 'Buka di DB Client'}
+            </button>
+          )}
+
+          {(service.moduleId === 'mysql' || service.moduleId === 'mariadb') &&
+            service.running &&
+            onOpenPhpMyAdmin && (
+              <button
+                type="button"
+                onClick={onOpenPhpMyAdmin}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-input-border)] px-3 text-xs font-medium hover:border-[var(--color-accent)] hover:bg-[var(--color-muted)]"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-[#38BDF8]" />
+                Buka di phpMyAdmin
+              </button>
+            )}
+
+          {service.moduleId === 'phpmyadmin' && service.running && service.port && (
+            <button
+              type="button"
+              onClick={() => openUrlSafely(`http://127.0.0.1:${service.port}`)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-accent)] px-3 text-xs font-semibold text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Buka phpMyAdmin (:{service.port})
             </button>
           )}
 

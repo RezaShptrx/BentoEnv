@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getMysqlIniPath } from './db-bootstrapper.js';
@@ -85,6 +86,11 @@ export function resolveModuleConfigTarget(opts: {
     };
   }
 
+  if (moduleId === 'phpmyadmin') {
+    const configFile = ensurePhpMyAdminConfig(activeRecord.installDir);
+    return { filePath: configFile, editable: true };
+  }
+
   // PHP: ensure php.ini exists from php.ini-development when missing
   const phpIni = ensurePhpIniExists(activeRecord.installDir);
   return { filePath: phpIni, editable: true };
@@ -112,6 +118,77 @@ export function ensurePhpIniExists(phpDir: string): string {
   }
   fs.writeFileSync(iniPath, raw, 'utf8');
   return iniPath;
+}
+
+export function buildPhpMyAdminConfigContent(opts: {
+  mysqlPort?: number;
+  mariadbPort?: number;
+  blowfishSecret?: string;
+}): string {
+  const secret = opts.blowfishSecret || crypto.randomBytes(16).toString('hex');
+  const mysqlPort = opts.mysqlPort ?? 3306;
+  const lines = [
+    '<?php',
+    '// BentoEnv Managed phpMyAdmin Configuration',
+    `$cfg['blowfish_secret'] = '${secret}';`,
+    '$i = 0;',
+    '',
+    '$i++;',
+    "$cfg['Servers'][$i]['verbose'] = 'MySQL (BentoEnv)';",
+    "$cfg['Servers'][$i]['auth_type'] = 'cookie';",
+    "$cfg['Servers'][$i]['host'] = '127.0.0.1';",
+    `$cfg['Servers'][$i]['port'] = '${mysqlPort}';`,
+    "$cfg['Servers'][$i]['AllowNoPassword'] = true;",
+  ];
+  if (opts.mariadbPort && opts.mariadbPort !== mysqlPort) {
+    lines.push(
+      '',
+      '$i++;',
+      "$cfg['Servers'][$i]['verbose'] = 'MariaDB (BentoEnv)';",
+      "$cfg['Servers'][$i]['auth_type'] = 'cookie';",
+      "$cfg['Servers'][$i]['host'] = '127.0.0.1';",
+      `$cfg['Servers'][$i]['port'] = '${opts.mariadbPort}';`,
+      "$cfg['Servers'][$i]['AllowNoPassword'] = true;",
+    );
+  }
+  lines.push('', "$cfg['TempDir'] = __DIR__ . '/tmp';", '');
+  return lines.join('\n');
+}
+
+export function ensurePhpMyAdminConfig(
+  pmaDir: string,
+  opts: { mysqlPort?: number; mariadbPort?: number; forceSyncPorts?: boolean } = {},
+): string {
+  const confPath = path.join(pmaDir, 'config.inc.php');
+  fs.mkdirSync(path.join(pmaDir, 'tmp'), { recursive: true });
+  if (!fs.existsSync(confPath)) {
+    fs.writeFileSync(
+      confPath,
+      buildPhpMyAdminConfigContent({
+        mysqlPort: opts.mysqlPort,
+        mariadbPort: opts.mariadbPort,
+      }),
+      'utf8',
+    );
+    return confPath;
+  }
+
+  if (opts.forceSyncPorts) {
+    const raw = fs.readFileSync(confPath, 'utf8');
+    if (raw.includes('BentoEnv Managed phpMyAdmin Configuration')) {
+      const secretMatch = /\$cfg\['blowfish_secret'\]\s*=\s*'([^']+)'/.exec(raw);
+      fs.writeFileSync(
+        confPath,
+        buildPhpMyAdminConfigContent({
+          mysqlPort: opts.mysqlPort,
+          mariadbPort: opts.mariadbPort,
+          blowfishSecret: secretMatch?.[1],
+        }),
+        'utf8',
+      );
+    }
+  }
+  return confPath;
 }
 
 export function readModuleConfig(opts: {

@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-14
+
+### Added
+- **Classic phpMyAdmin Option for MySQL & MariaDB**:
+  - Added **phpMyAdmin** (`:8090`) as an installable BentoEnv module synced from official phpMyAdmin releases (`version.json` + SHA-256 verification), running via BentoEnv's active PHP CLI server with automatic `mysqli`/`mbstring`/`openssl`/`pdo_mysql` extension enabling and `config.inc.php` port synchronization.
+  - Added **Buka di phpMyAdmin** action alongside **Buka DB di Browser** on running MySQL and MariaDB detail pages, plus a quick-open button on the Overview header and `config.inc.php` editor support.
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

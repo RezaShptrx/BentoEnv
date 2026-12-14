@@ -661,6 +661,39 @@ async function fetchComposerVersions(): Promise<ManifestVersionEntry[]> {
   return dedupeAndSort(entries);
 }
 
+async function fetchPhpMyAdminVersions(): Promise<ManifestVersionEntry[]> {
+  const data = await fetchJson<{
+    releases?: Array<{ version?: string; date?: string }>;
+  }>('https://www.phpmyadmin.net/home_page/version.json');
+  const entries: ManifestVersionEntry[] = [];
+  for (const rel of (data.releases ?? []).slice(0, 4)) {
+    const ver = rel.version?.trim();
+    if (!ver) continue;
+    const downloadUrl = `https://files.phpmyadmin.net/phpMyAdmin/${ver}/phpMyAdmin-${ver}-all-languages.zip`;
+    let sha256: string | undefined;
+    try {
+      const shaText = await fetchText(`${downloadUrl}.sha256`, 8000);
+      const match = /^([a-fA-F0-9]{64})/.exec(shaText.trim());
+      if (match) sha256 = match[1].toLowerCase();
+    } catch {
+      // Abaikan jika file sha256 gagal diambil
+    }
+    const head = await headFileInfo(downloadUrl);
+    if (!sha256 && (!head.ok || !head.sizeBytes)) continue;
+    entries.push({
+      version: ver,
+      majorMinor: ver.split('.').slice(0, 2).join('.'),
+      platform: 'win-x64',
+      downloadUrl,
+      sha256,
+      sizeBytes: head.sizeBytes,
+      archiveType: 'zip',
+      releasedAt: rel.date,
+    });
+  }
+  return dedupeAndSort(entries);
+}
+
 export async function fetchLiveOfficialManifest(
   fallbackManifest?: BentoManifest,
 ): Promise<BentoManifest> {
@@ -669,7 +702,7 @@ export async function fetchLiveOfficialManifest(
     prevById.set(mod.id, mod.versions);
   }
 
-  const [mysql, mariadb, postgres, redis, mailpit, nodejs, php, composer, nginx, apache] =
+  const [mysql, mariadb, postgres, redis, mailpit, nodejs, php, composer, nginx, apache, phpmyadmin] =
     await Promise.all([
       fetchMysqlVersions().catch(() => []),
       fetchMariaDbVersions().catch(() => []),
@@ -681,6 +714,7 @@ export async function fetchLiveOfficialManifest(
       fetchComposerVersions().catch(() => []),
       fetchNginxVersions().catch(() => []),
       fetchApacheVersions().catch(() => []),
+      fetchPhpMyAdminVersions().catch(() => []),
     ]);
 
   const fetchedMap: Record<StackModuleId, ManifestVersionEntry[]> = {
@@ -694,6 +728,7 @@ export async function fetchLiveOfficialManifest(
     composer,
     nginx,
     apache,
+    phpmyadmin,
   };
 
   return {

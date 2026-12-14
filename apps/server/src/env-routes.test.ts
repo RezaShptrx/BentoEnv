@@ -30,12 +30,13 @@ describe('BentoEnv /api/env routes', () => {
     const stRes = await app.request('/api/env/status');
     expect(stRes.status).toBe(200);
     const stJson = (await stRes.json()) as {
-      services: unknown[];
+      services: Array<{ moduleId: string }>;
       homeDir: string;
       stackPresets: unknown[];
       sslStatus: { caCertPath: string };
     };
-    expect(stJson.services.length).toBe(10);
+    expect(stJson.services.length).toBe(11);
+    expect(stJson.services.some((s) => s.moduleId === 'phpmyadmin')).toBe(true);
     expect(stJson.homeDir).toBe(path.join(tmpDir, 'env'));
     expect(stJson.stackPresets.length).toBeGreaterThanOrEqual(3);
     expect(stJson.sslStatus.caCertPath).toContain('bentoenv-root-ca.crt');
