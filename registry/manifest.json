@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-17T12:02:05.434Z",
+  "updatedAt": "2026-12-17T21:37:05.608Z",
   "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 11 module BentoEnv.",
   "modules": [
     {
@@ -645,6 +645,16 @@
       ],
       "versions": [
         {
+          "version": "26.15.1",
+          "majorMinor": "26.15",
+          "platform": "win-x64",
+          "downloadUrl": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-win-x64.zip",
+          "sha256": "d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e",
+          "archiveType": "zip",
+          "isLts": true,
+          "releasedAt": "2026-12-17"
+        },
+        {
           "version": "26.15.0",
           "majorMinor": "26.15",
           "platform": "win-x64",
@@ -653,16 +663,6 @@
           "archiveType": "zip",
           "isLts": true,
           "releasedAt": "2026-12-07"
-        },
-        {
-          "version": "26.14.0",
-          "majorMinor": "26.14",
-          "platform": "win-x64",
-          "downloadUrl": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-win-x64.zip",
-          "sha256": "3a86e25cddbf8d669289f91130c59ba6b0d4a0f4726a5a1d85f26ea50806920c",
-          "archiveType": "zip",
-          "isLts": true,
-          "releasedAt": "2026-11-30"
         },
         {
           "version": "25.9.0",
@@ -838,6 +838,14 @@
       ],
       "versions": [
         {
+          "version": "8.6.1",
+          "majorMinor": "8.6",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.6.1-nts-Win32-vs18-x64.zip",
+          "sizeBytes": 39560102,
+          "archiveType": "zip"
+        },
+        {
           "version": "8.6.0",
           "majorMinor": "8.6",
           "platform": "win-x64",
@@ -846,67 +854,67 @@
           "archiveType": "zip"
         },
         {
-          "version": "8.5.13",
+          "version": "8.5.14",
           "majorMinor": "8.5",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.5.13-nts-Win32-vs17-x64.zip",
-          "sha256": "4ae6c72bc0ca4f6b8f3e9b107874bae0135699f3aabe6c26a1f6103d040eea97",
+          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.5.14-nts-Win32-vs17-x64.zip",
+          "sha256": "4cebe0d74f4945e2713062466d5d7cd32c50868ea38bc5606fe95360d582d8ae",
           "archiveType": "zip"
         },
         {
-          "version": "8.5.12",
+          "version": "8.5.13",
           "majorMinor": "8.5",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.5.12-nts-Win32-vs17-x64.zip",
-          "sizeBytes": 36306925,
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.5.13-nts-Win32-vs17-x64.zip",
+          "sizeBytes": 36399949,
+          "archiveType": "zip"
+        },
+        {
+          "version": "8.4.29",
+          "majorMinor": "8.4",
+          "platform": "win-x64",
+          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.4.29-nts-Win32-vs17-x64.zip",
+          "sha256": "ed349675f2a8d34dd19867285465ee594e24157c4969c1fe7538366892f0eaa6",
           "archiveType": "zip"
         },
         {
           "version": "8.4.28",
           "majorMinor": "8.4",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.4.28-nts-Win32-vs17-x64.zip",
-          "sha256": "c1f9280588b7b6ad7b518969022f0b0175f106fab9d0639ad0e4ce7cd47ac1ed",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.4.28-nts-Win32-vs17-x64.zip",
+          "sizeBytes": 35384096,
           "archiveType": "zip"
         },
         {
-          "version": "8.4.27",
-          "majorMinor": "8.4",
+          "version": "8.3.38",
+          "majorMinor": "8.3",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.4.27-nts-Win32-vs17-x64.zip",
-          "sizeBytes": 35290559,
+          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.3.38-nts-Win32-vs16-x64.zip",
+          "sha256": "609140c75d5a7af995ab350be3f5a0013940b9c36bfb5d7396ce11c94a50ca03",
           "archiveType": "zip"
         },
         {
           "version": "8.3.37",
           "majorMinor": "8.3",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.3.37-nts-Win32-vs16-x64.zip",
-          "sha256": "38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.3.37-nts-Win32-vs16-x64.zip",
+          "sizeBytes": 34185054,
           "archiveType": "zip"
         },
         {
-          "version": "8.3.36",
-          "majorMinor": "8.3",
+          "version": "8.2.37",
+          "majorMinor": "8.2",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.3.36-nts-Win32-vs16-x64.zip",
-          "sizeBytes": 34101685,
+          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.2.37-nts-Win32-vs16-x64.zip",
+          "sha256": "bd1a97d7330c7d4561a20cd632b8b52241570d63e191015451549062f724d4e7",
           "archiveType": "zip"
         },
         {
           "version": "8.2.36",
           "majorMinor": "8.2",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.2.36-nts-Win32-vs16-x64.zip",
-          "sha256": "0b541b7e9db3c55b9324f3f1f30f084a340657d1b57ca4f7a3acaca6b2e8a799",
-          "archiveType": "zip"
-        },
-        {
-          "version": "8.2.35",
-          "majorMinor": "8.2",
-          "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.2.35-nts-Win32-vs16-x64.zip",
-          "sizeBytes": 33702163,
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.2.36-nts-Win32-vs16-x64.zip",
+          "sizeBytes": 33785611,
           "archiveType": "zip"
         },
         {
