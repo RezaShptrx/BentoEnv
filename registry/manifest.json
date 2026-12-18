@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-18T11:44:16.278Z",
-  "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 11 module BentoEnv.",
+  "updatedAt": "2026-12-18T17:03:07.164Z",
+  "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 10 module BentoEnv.",
   "modules": [
     {
       "id": "mysql",
