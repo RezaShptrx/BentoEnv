@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.3] - 2026-12-18
+
+### Fixed
+- **Nginx PHP VHost `fastcgi_params` Resolution**:
+  - Inlined standard FastCGI parameters directly inside Nginx `.test` VHost blocks (`vhost-manager.ts`) instead of using relative `include fastcgi_params;` (which failed with `CreateFile() ".../sites/fastcgi_params" failed` on `phpmyadmin.test` and PHP `.test` sites).
+  - Auto-synced `fastcgi_params` into `~/.bentoenv/sites/fastcgi_params` in `writeNginxMainConf` so pre-existing site `.conf` files also reload cleanly.
+
 ## [0.3.2] - 2026-12-18
 
 ### Changed & Optimized

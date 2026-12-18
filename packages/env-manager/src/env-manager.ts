@@ -67,6 +67,7 @@ import {
   assertValidDomain,
   buildApacheVhostConfig,
   buildNginxVhostConfig,
+  NGINX_FASTCGI_PARAMS_LINES,
   syncWindowsHostsFile,
 } from './vhost-manager.js';
 
@@ -911,6 +912,13 @@ export class BentoEnvManager {
     const confPath = path.join(this.paths.sitesDir, 'nginx.main.conf');
     const sitesPattern = path.join(this.paths.sitesDir, 'nginx-*.conf').replace(/\\/g, '/');
     const mimePath = path.join(installDir, 'conf', 'mime.types').replace(/\\/g, '/');
+    const srcFastcgi = path.join(installDir, 'conf', 'fastcgi_params');
+    const dstFastcgi = path.join(this.paths.sitesDir, 'fastcgi_params');
+    if (fs.existsSync(srcFastcgi)) {
+      fs.copyFileSync(srcFastcgi, dstFastcgi);
+    } else if (!fs.existsSync(dstFastcgi)) {
+      fs.writeFileSync(dstFastcgi, `${NGINX_FASTCGI_PARAMS_LINES.join('\n')}\n`, 'utf8');
+    }
     const content = [
       'worker_processes 1;',
       'events { worker_connections 1024; }',

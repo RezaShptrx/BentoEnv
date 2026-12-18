@@ -262,6 +262,8 @@ describe('ssl-manager & HTTPS vhosts', () => {
     );
     expect(nginxSsl).toContain('listen 443 ssl;');
     expect(nginxSsl).toContain('ssl_certificate');
+    expect(nginxSsl).not.toContain('include fastcgi_params');
+    expect(nginxSsl).toContain('fastcgi_param  QUERY_STRING');
 
     const apacheSsl = buildApacheVhostConfig(
       {
