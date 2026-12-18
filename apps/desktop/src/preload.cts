@@ -16,7 +16,6 @@ contextBridge.exposeInMainWorld('bentoDesktop', {
   pickFolder: (): Promise<string | null> => ipcRenderer.invoke('bento:pick-folder'),
   openExternal: (url: string): Promise<boolean> => ipcRenderer.invoke('bento:open-external', url),
   quitAndStopAll: (): Promise<void> => ipcRenderer.invoke('bento:quit-all'),
-  checkForUpdates: (): Promise<unknown> => ipcRenderer.invoke('bento:check-for-updates'),
   getUpdateStatus: (): Promise<unknown> => ipcRenderer.invoke('bento:get-update-status'),
   downloadUpdate: (kind?: 'setup' | 'portable'): Promise<unknown> =>
     ipcRenderer.invoke('bento:download-update', kind),

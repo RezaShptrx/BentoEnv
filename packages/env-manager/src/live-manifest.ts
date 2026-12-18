@@ -661,14 +661,23 @@ async function fetchComposerVersions(): Promise<ManifestVersionEntry[]> {
   return dedupeAndSort(entries);
 }
 
-async function fetchPhpMyAdminVersions(): Promise<ManifestVersionEntry[]> {
-  const data = await fetchJson<{
-    releases?: Array<{ version?: string; date?: string }>;
-  }>('https://www.phpmyadmin.net/home_page/version.json');
-  const entries: ManifestVersionEntry[] = [];
-  for (const rel of (data.releases ?? []).slice(0, 4)) {
-    const ver = rel.version?.trim();
-    if (!ver) continue;
+const FALLBACK_PHPMYADMIN: ManifestVersionEntry = {
+  version: '5.2.3',
+  majorMinor: '5.2',
+  platform: 'win-x64',
+  downloadUrl: 'https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.zip',
+  sha256: '2d2e13c735366d318425c78e4ee2cc8fc648d77faba3ddea2cd516e43885733f',
+  archiveType: 'zip',
+};
+
+export async function fetchLatestPhpMyAdminRelease(): Promise<ManifestVersionEntry> {
+  try {
+    const data = await fetchJson<{
+      version?: string;
+      releases?: Array<{ version?: string; date?: string }>;
+    }>('https://www.phpmyadmin.net/home_page/version.json', 8000);
+    const ver = (data.releases?.[0]?.version ?? data.version)?.trim();
+    if (!ver) return FALLBACK_PHPMYADMIN;
     const downloadUrl = `https://files.phpmyadmin.net/phpMyAdmin/${ver}/phpMyAdmin-${ver}-all-languages.zip`;
     let sha256: string | undefined;
     try {
@@ -676,22 +685,21 @@ async function fetchPhpMyAdminVersions(): Promise<ManifestVersionEntry[]> {
       const match = /^([a-fA-F0-9]{64})/.exec(shaText.trim());
       if (match) sha256 = match[1].toLowerCase();
     } catch {
-      // Abaikan jika file sha256 gagal diambil
+      // Gunakan fallback jika sha256 gagal diambil
     }
-    const head = await headFileInfo(downloadUrl);
-    if (!sha256 && (!head.ok || !head.sizeBytes)) continue;
-    entries.push({
+    if (!sha256) return FALLBACK_PHPMYADMIN;
+    return {
       version: ver,
       majorMinor: ver.split('.').slice(0, 2).join('.'),
       platform: 'win-x64',
       downloadUrl,
       sha256,
-      sizeBytes: head.sizeBytes,
       archiveType: 'zip',
-      releasedAt: rel.date,
-    });
+      releasedAt: data.releases?.[0]?.date,
+    };
+  } catch {
+    return FALLBACK_PHPMYADMIN;
   }
-  return dedupeAndSort(entries);
 }
 
 export async function fetchLiveOfficialManifest(
@@ -702,7 +710,7 @@ export async function fetchLiveOfficialManifest(
     prevById.set(mod.id, mod.versions);
   }
 
-  const [mysql, mariadb, postgres, redis, mailpit, nodejs, php, composer, nginx, apache, phpmyadmin] =
+  const [mysql, mariadb, postgres, redis, mailpit, nodejs, php, composer, nginx, apache] =
     await Promise.all([
       fetchMysqlVersions().catch(() => []),
       fetchMariaDbVersions().catch(() => []),
@@ -714,7 +722,6 @@ export async function fetchLiveOfficialManifest(
       fetchComposerVersions().catch(() => []),
       fetchNginxVersions().catch(() => []),
       fetchApacheVersions().catch(() => []),
-      fetchPhpMyAdminVersions().catch(() => []),
     ]);
 
   const fetchedMap: Record<StackModuleId, ManifestVersionEntry[]> = {
@@ -728,7 +735,6 @@ export async function fetchLiveOfficialManifest(
     composer,
     nginx,
     apache,
-    phpmyadmin,
   };
 
   return {

@@ -86,11 +86,6 @@ export function resolveModuleConfigTarget(opts: {
     };
   }
 
-  if (moduleId === 'phpmyadmin') {
-    const configFile = ensurePhpMyAdminConfig(activeRecord.installDir);
-    return { filePath: configFile, editable: true };
-  }
-
   // PHP: ensure php.ini exists from php.ini-development when missing
   const phpIni = ensurePhpIniExists(activeRecord.installDir);
   return { filePath: phpIni, editable: true };

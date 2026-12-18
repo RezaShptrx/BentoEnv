@@ -21,7 +21,6 @@ const ALLOWED_MODULES = new Set<StackModuleId>([
   'composer',
   'nginx',
   'apache',
-  'phpmyadmin',
 ]);
 
 function assertModuleId(raw: string): StackModuleId {
@@ -551,6 +550,30 @@ export function registerEnvRoutes(
             code: 'ENV_BACKUP_DELETE_ERROR',
             message: err instanceof Error ? err.message : String(err),
             suggestion: 'Pastikan nama file backup valid.',
+            rawMessage: String(err),
+          },
+        },
+        400,
+      );
+    }
+  });
+
+  app.post('/api/env/db/phpmyadmin/open', async (c) => {
+    try {
+      const body = (await c.req.json().catch(() => ({}))) as {
+        engine?: 'mysql' | 'mariadb';
+        dbPort?: number;
+      };
+      const result = await envManager.openPhpMyAdminForDb(body);
+      return c.json(result);
+    } catch (err) {
+      return c.json(
+        {
+          error: {
+            code: 'ENV_PHPMYADMIN_OPEN_ERROR',
+            message: err instanceof Error ? err.message : String(err),
+            suggestion:
+              'Pastikan PHP (FastCGI) dan Nginx atau Apache sedang berjalan sebelum membuka phpMyAdmin.',
             rawMessage: String(err),
           },
         },

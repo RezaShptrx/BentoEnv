@@ -108,16 +108,6 @@ export const DEFAULT_MANIFEST_MODULES: ModuleDefinition[] = [
     cliBinaries: ['httpd'],
     versions: [],
   },
-  {
-    id: 'phpmyadmin',
-    name: 'phpMyAdmin',
-    category: 'devtools',
-    description: 'Antarmuka web phpMyAdmin klasik untuk mengakses MySQL & MariaDB (:8090).',
-    defaultPort: 8090,
-    isServiceDaemon: true,
-    cliBinaries: [],
-    versions: [],
-  },
 ];
 
 export function createBaseManifest(): BentoManifest {
@@ -205,10 +195,6 @@ const WINDOWS_DETECT_CANDIDATES: Record<StackModuleId, { exeNames: string[]; ext
     exeNames: ['httpd.exe'],
     extraDirs: ['C:\\Apache24\\bin', 'C:\\xampp\\apache\\bin'],
   },
-  phpmyadmin: {
-    exeNames: ['index.php'],
-    extraDirs: ['C:\\xampp\\phpMyAdmin', 'C:\\laragon\\etc\\apps\\phpMyAdmin'],
-  },
 };
 
 export async function detectSystemBinaries(): Promise<InstalledVersionRecord[]> {
@@ -224,7 +210,7 @@ export async function detectSystemBinaries(): Promise<InstalledVersionRecord[]> 
 
   for (const mod of DEFAULT_MANIFEST_MODULES) {
     const spec = WINDOWS_DETECT_CANDIDATES[mod.id];
-    const searchDirs = mod.id === 'phpmyadmin' ? spec.extraDirs : [...pathDirs, ...spec.extraDirs];
+    const searchDirs = [...pathDirs, ...spec.extraDirs];
     const candidates: string[] = [];
 
     for (const exe of spec.exeNames) {

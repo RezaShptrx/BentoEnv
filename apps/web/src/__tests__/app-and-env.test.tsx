@@ -421,7 +421,7 @@ describe('BentoEnv Frontend', () => {
     expect(await screen.findByDisplayValue('halo redis')).toBeTruthy();
   });
 
-  it('offers Buka di phpMyAdmin option for running MySQL and launches phpMyAdmin service', async () => {
+  it('integrates FlyEnv-style phpMyAdmin in MySQL without manual check-update buttons', async () => {
     const status = createSampleStatus();
     status.services[0] = {
       ...status.services[0],
@@ -430,49 +430,16 @@ describe('BentoEnv Frontend', () => {
       port: 3306,
       portMode: 'primary',
     };
-    status.services.push({
-      moduleId: 'phpmyadmin',
-      name: 'phpMyAdmin',
-      category: 'devtools',
-      isServiceDaemon: true,
-      defaultPort: 8090,
-      activeVersion: '5.2.3',
-      installedVersions: [
-        {
-          moduleId: 'phpmyadmin',
-          version: '5.2.3',
-          majorMinor: '5.2',
-          installDir: 'C:\\Users\\Dev\\.bentoenv\\bin\\phpmyadmin\\5.2.3',
-          executablePath: 'C:\\Users\\Dev\\.bentoenv\\bin\\phpmyadmin\\5.2.3\\index.php',
-          installedAt: '2026-12-14T00:00:00Z',
-        },
-      ],
-      running: false,
-      pid: null,
-      port: null,
-      portMode: 'idle',
-      executablePath: 'C:\\Users\\Dev\\.bentoenv\\bin\\phpmyadmin\\5.2.3\\index.php',
-      dataDir: null,
-      lastError: null,
-    });
-
-    const cat = createSampleCatalog();
-    cat.manifest.modules.push({
-      id: 'phpmyadmin',
-      name: 'phpMyAdmin',
-      category: 'devtools',
-      description: 'phpMyAdmin klasik',
-      defaultPort: 8090,
-      isServiceDaemon: true,
-      cliBinaries: [],
-      versions: [],
-    });
 
     vi.spyOn(api, 'getEnvStatus').mockResolvedValue(status);
-    vi.spyOn(api, 'getEnvCatalog').mockResolvedValue(cat);
-    const startSpy = vi.spyOn(api, 'startEnvService').mockResolvedValue({
+    vi.spyOn(api, 'getEnvCatalog').mockResolvedValue(createSampleCatalog());
+    const pmaOpenSpy = vi.spyOn(api, 'openPhpMyAdmin').mockResolvedValue({
       ok: true,
-      status: { ...status.services[status.services.length - 1], running: true, port: 8090 },
+      url: 'http://phpmyadmin.test',
+      serverType: 'nginx',
+      port: 80,
+      pmaDir: 'C:\\Users\\Dev\\.bentoenv\\tools\\phpmyadmin',
+      downloaded: true,
     });
     const openExternalSpy = vi.fn().mockResolvedValue(true);
     window.bentoDesktop = {
@@ -481,18 +448,22 @@ describe('BentoEnv Frontend', () => {
       pickFolder: vi.fn().mockResolvedValue(null),
       openExternal: openExternalSpy,
       quitAndStopAll: vi.fn().mockResolvedValue(undefined),
+      getAppVersion: vi.fn().mockResolvedValue('0.3.1'),
     };
 
     render(<EnvironmentManager theme="dark" onToggleTheme={() => {}} />);
     const mysqlBtns = await screen.findAllByRole('button', { name: /MySQL/i });
+    expect(screen.queryByRole('button', { name: /Cek Update/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /phpMyAdmin/i })).toBeNull();
+
     fireEvent.click(mysqlBtns[0]);
     const pmaBtn = await screen.findByRole('button', { name: /Buka di phpMyAdmin/i });
     expect(screen.getByRole('button', { name: /Buka DB di Browser/i })).toBeTruthy();
 
     fireEvent.click(pmaBtn);
     await waitFor(() => {
-      expect(startSpy).toHaveBeenCalledWith('phpmyadmin');
-      expect(openExternalSpy).toHaveBeenCalledWith('http://127.0.0.1:8090');
+      expect(pmaOpenSpy).toHaveBeenCalledWith({ engine: 'mysql', dbPort: 3306 });
+      expect(openExternalSpy).toHaveBeenCalledWith('http://phpmyadmin.test');
     });
   });
 });

@@ -84,6 +84,14 @@ export class BentoPaths {
     return path.join(this.cacheDir, 'downloads');
   }
 
+  get toolsDir(): string {
+    return path.join(this.homeDir, 'tools');
+  }
+
+  get phpmyadminDir(): string {
+    return path.join(this.toolsDir, 'phpmyadmin');
+  }
+
   get settingsFile(): string {
     return path.join(this.homeDir, 'settings.json');
   }
@@ -135,6 +143,7 @@ export class BentoPaths {
       this.tmpDir,
       this.cacheDir,
       this.downloadsDir,
+      this.toolsDir,
     ]) {
       fs.mkdirSync(dir, { recursive: true });
     }

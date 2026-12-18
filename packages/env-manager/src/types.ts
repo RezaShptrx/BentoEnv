@@ -8,8 +8,7 @@ export type StackModuleId =
   | 'php'
   | 'composer'
   | 'nginx'
-  | 'apache'
-  | 'phpmyadmin';
+  | 'apache';
 
 export type ModuleCategory = 'database' | 'cache' | 'runtime' | 'webserver' | 'devtools';
 
@@ -218,4 +217,13 @@ export interface BackupRunResult {
   created: BackupEntry[];
   prunedFiles: string[];
   skippedReason?: string;
+}
+
+export interface PhpMyAdminOpenResult {
+  ok: boolean;
+  url: string;
+  serverType: 'nginx' | 'apache';
+  port: number;
+  pmaDir: string;
+  downloaded: boolean;
 }

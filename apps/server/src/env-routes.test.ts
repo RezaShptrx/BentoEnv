@@ -35,8 +35,8 @@ describe('BentoEnv /api/env routes', () => {
       stackPresets: unknown[];
       sslStatus: { caCertPath: string };
     };
-    expect(stJson.services.length).toBe(11);
-    expect(stJson.services.some((s) => s.moduleId === 'phpmyadmin')).toBe(true);
+    expect(stJson.services.length).toBe(10);
+    expect(stJson.services.some((s) => s.moduleId === 'phpmyadmin')).toBe(false);
     expect(stJson.homeDir).toBe(path.join(tmpDir, 'env'));
     expect(stJson.stackPresets.length).toBeGreaterThanOrEqual(3);
     expect(stJson.sslStatus.caCertPath).toContain('bentoenv-root-ca.crt');
@@ -130,5 +130,14 @@ describe('BentoEnv /api/env routes', () => {
       method: 'DELETE',
     });
     expect(badBackupDel.status).toBe(400);
+
+    const pmaOpenErr = await app.request('/api/env/db/phpmyadmin/open', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ engine: 'mysql', dbPort: 3306 }),
+    });
+    expect(pmaOpenErr.status).toBe(400);
+    const pmaErrJson = (await pmaOpenErr.json()) as { error: { code: string } };
+    expect(pmaErrJson.error.code).toBe('ENV_PHPMYADMIN_OPEN_ERROR');
   });
 });

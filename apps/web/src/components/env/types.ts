@@ -49,7 +49,6 @@ declare global {
       pickFolder: () => Promise<string | null>;
       openExternal: (url: string) => Promise<boolean>;
       quitAndStopAll: () => Promise<void>;
-      checkForUpdates?: () => Promise<DesktopUpdateInfo>;
       getUpdateStatus?: () => Promise<DesktopUpdateInfo | null>;
       downloadUpdate?: (kind?: 'setup' | 'portable') => Promise<DesktopDownloadUpdateInfo>;
       installDownloadedUpdate?: (filePath: string) => Promise<boolean>;

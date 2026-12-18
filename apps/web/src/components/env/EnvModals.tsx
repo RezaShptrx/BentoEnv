@@ -8,7 +8,7 @@ import {
   type EnvStackModuleId,
 } from '../../api.js';
 import { Modal } from '../Modal.js';
-import { formatBytes, openUrlSafely, type DesktopUpdateInfo } from './types.js';
+import { formatBytes, openUrlSafely, type DesktopDownloadUpdateInfo, type DesktopUpdateInfo } from './types.js';
 
 interface ConflictModalProps {
   conflictModal: { moduleId: EnvStackModuleId; conflict: EnvPortConflictInfo } | null;
@@ -353,8 +353,10 @@ interface StartupUpdateModalProps {
   updateInfo: DesktopUpdateInfo | null;
   downloading: boolean;
   downloadPct: number;
+  downloadedInstaller?: DesktopDownloadUpdateInfo | null;
   onClose: () => void;
   onDownload: () => void;
+  onInstall?: () => void;
 }
 
 export function EnvStartupUpdateModal({
@@ -362,8 +364,10 @@ export function EnvStartupUpdateModal({
   updateInfo,
   downloading,
   downloadPct,
+  downloadedInstaller,
   onClose,
   onDownload,
+  onInstall,
 }: StartupUpdateModalProps) {
   if (!updateInfo || updateInfo.status !== 'update-available') return null;
 
@@ -381,13 +385,35 @@ export function EnvStartupUpdateModal({
               Versi baru v{updateInfo.latestVersion} siap diunduh (terpasang v
               {updateInfo.currentVersion}).
             </p>
-            {updateInfo.recommendedAsset && (
+            {downloadedInstaller?.ok && downloadedInstaller.filePath ? (
+              <p className="font-mono text-[11px] text-[var(--color-muted-foreground)]">
+                Siap dipasang: {downloadedInstaller.fileName} (
+                {downloadedInstaller.sha256Verified
+                  ? 'SHA-256 terverifikasi'
+                  : 'Ukuran terverifikasi'}
+                )
+              </p>
+            ) : updateInfo.recommendedAsset ? (
               <p className="font-mono text-[11px] text-[var(--color-muted-foreground)]">
                 {updateInfo.recommendedAsset.name} ({formatBytes(updateInfo.recommendedAsset.size)})
               </p>
-            )}
+            ) : null}
           </div>
         </div>
+
+        {downloading && (
+          <div className="space-y-1">
+            <div className="h-1.5 w-full overflow-hidden rounded bg-[var(--color-muted)]">
+              <div
+                className="h-full bg-[#38BDF8] transition-all"
+                style={{ width: `${downloadPct}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-[var(--color-muted-foreground)]">
+              Mengunduh installer dari GitHub Releases... {downloadPct}%
+            </p>
+          </div>
+        )}
 
         {updateInfo.releaseNotes && (
           <div className="max-h-40 overflow-y-auto rounded border border-[var(--color-border)] bg-[var(--color-background)] p-3">
@@ -405,16 +431,26 @@ export function EnvStartupUpdateModal({
           >
             Nanti Saja
           </button>
-          {updateInfo.recommendedAsset && (
+          {downloadedInstaller?.ok && downloadedInstaller.filePath && onInstall ? (
             <button
               type="button"
-              disabled={downloading}
-              onClick={onDownload}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--color-input-border)] bg-[var(--color-card)] px-3.5 font-semibold hover:bg-[var(--color-muted)] disabled:opacity-50"
+              onClick={onInstall}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--color-accent)] bg-[var(--color-card)] px-3.5 font-semibold text-[var(--color-accent)] hover:bg-[var(--color-muted)]"
             >
-              <Download className="h-3.5 w-3.5" />
-              {downloading ? `Mengunduh ${downloadPct}%` : 'Unduh Langsung'}
+              Hentikan Service &amp; Jalankan Installer
             </button>
+          ) : (
+            updateInfo.recommendedAsset && (
+              <button
+                type="button"
+                disabled={downloading}
+                onClick={onDownload}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--color-input-border)] bg-[var(--color-card)] px-3.5 font-semibold hover:bg-[var(--color-muted)] disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {downloading ? `Mengunduh ${downloadPct}%` : 'Unduh Langsung'}
+              </button>
+            )
           )}
           <button
             type="button"

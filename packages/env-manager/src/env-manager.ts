@@ -26,7 +26,7 @@ import {
   restoreDatabasesFromFile,
 } from './db-migrator.js';
 import { downloadAndInstallArchive } from './downloader.js';
-import { fetchLiveOfficialManifest } from './live-manifest.js';
+import { fetchLatestPhpMyAdminRelease, fetchLiveOfficialManifest } from './live-manifest.js';
 import { syncWindowsUserPath, writeCommandShims } from './path-manager.js';
 import { BentoPaths } from './paths.js';
 import {
@@ -52,6 +52,7 @@ import type {
   InstalledVersionRecord,
   ModuleConfigPayload,
   PhpExtensionInfo,
+  PhpMyAdminOpenResult,
   ReloadServiceOutcome,
   ServiceStatusInfo,
   SslCaStatus,
@@ -139,7 +140,6 @@ const MODULE_EXE_MAP: Record<StackModuleId, string[]> = {
   composer: ['composer.phar', 'composer.bat'],
   nginx: ['nginx.exe', 'sbin/nginx'],
   apache: ['bin/httpd.exe', 'httpd.exe', 'Apache24/bin/httpd.exe'],
-  phpmyadmin: ['index.php'],
 };
 
 const MODULE_SHIM_MAP: Record<StackModuleId, Record<string, string[]>> = {
@@ -180,7 +180,6 @@ const MODULE_SHIM_MAP: Record<StackModuleId, Record<string, string[]>> = {
   apache: {
     httpd: ['bin/httpd.exe', 'Apache24/bin/httpd.exe'],
   },
-  phpmyadmin: {},
 };
 
 export class BentoEnvManager {
@@ -623,7 +622,6 @@ export class BentoEnvManager {
     const logFile = this.paths.serviceLogFile(moduleId);
     fs.mkdirSync(path.dirname(logFile), { recursive: true });
 
-    let launchExe = rec.executablePath;
     let dataDir: string | null = null;
     let args: string[] = [];
     let spawnCwd = rec.installDir;
@@ -663,34 +661,10 @@ export class BentoEnvManager {
       spawnCwd = apacheRoot;
       const confPath = this.writeApacheMainConf(assignedPort, apacheRoot, logFile);
       args = ['-d', apacheRoot, '-f', confPath, '-D', 'FOREGROUND'];
-    } else if (moduleId === 'phpmyadmin') {
-      const phpRec = await this.resolveActiveRecord('php');
-      if (!phpRec) {
-        throw new Error('phpMyAdmin membutuhkan PHP. Silakan pasang modul PHP (FastCGI) terlebih dahulu.');
-      }
-      launchExe = findExe(phpRec.installDir, ['php.exe', 'bin/php']);
-      const phpIni = ensurePhpIniExists(phpRec.installDir);
-      for (const reqExt of ['mysqli', 'mbstring', 'openssl', 'pdo_mysql']) {
-        try {
-          togglePhpExtensionInDir(phpRec.installDir, reqExt, true);
-        } catch {
-          // Ekstensi mungkin sudah built-in atau belum tersedia di paket PHP
-        }
-      }
-      const mysqlPort =
-        this.running.get('mysql')?.port ?? settings.customPorts.mysql ?? 3306;
-      const mariadbPort =
-        this.running.get('mariadb')?.port ?? settings.customPorts.mariadb ?? 3306;
-      ensurePhpMyAdminConfig(rec.installDir, {
-        mysqlPort,
-        mariadbPort,
-        forceSyncPorts: true,
-      });
-      args = ['-c', phpIni, '-S', `127.0.0.1:${assignedPort}`, '-t', rec.installDir];
     }
 
     const logFd = fs.openSync(logFile, 'a');
-    const child = spawn(launchExe, args, {
+    const child = spawn(rec.executablePath, args, {
       cwd: spawnCwd,
       stdio: ['ignore', logFd, logFd],
       windowsHide: true,
@@ -1075,7 +1049,6 @@ export class BentoEnvManager {
       'redis',
       'mailpit',
       'php',
-      'phpmyadmin',
       'nginx',
       'apache',
     ];
@@ -1369,5 +1342,92 @@ export class BentoEnvManager {
       clearInterval(this.autoBackupTimer);
       this.autoBackupTimer = null;
     }
+  }
+
+  /** FlyEnv-style integrated phpMyAdmin launcher via active PHP + Nginx/Apache VHost (phpmyadmin.test). */
+  async openPhpMyAdminForDb(opts?: {
+    engine?: 'mysql' | 'mariadb';
+    dbPort?: number;
+  }): Promise<PhpMyAdminOpenResult> {
+    const phpHandle = this.running.get('php');
+    const nginxHandle = this.running.get('nginx');
+    const apacheHandle = this.running.get('apache');
+    if (!phpHandle || (!nginxHandle && !apacheHandle)) {
+      throw new Error(
+        'Nyalakan PHP (FastCGI) dan web server Nginx atau Apache terlebih dahulu sebelum membuka phpMyAdmin.',
+      );
+    }
+
+    const pmaDir = this.paths.phpmyadminDir;
+    let downloaded = false;
+    if (!fs.existsSync(path.join(pmaDir, 'index.php'))) {
+      const release = await fetchLatestPhpMyAdminRelease();
+      await downloadAndInstallArchive({
+        url: release.downloadUrl,
+        expectedSha256: release.sha256,
+        expectedMd5: release.md5,
+        expectedSizeBytes: release.sizeBytes,
+        archiveType: release.archiveType,
+        downloadsDir: this.paths.downloadsDir,
+        targetDir: pmaDir,
+        archiveName: `phpmyadmin-${release.version}.zip`,
+      });
+      downloaded = true;
+    }
+
+    const phpIniPath = ensurePhpIniExists(phpHandle.installDir);
+    const beforeIni = fs.readFileSync(phpIniPath, 'utf8');
+    for (const reqExt of ['mysqli', 'mbstring', 'openssl', 'pdo_mysql']) {
+      try {
+        togglePhpExtensionInDir(phpHandle.installDir, reqExt, true);
+      } catch {
+        // Ekstensi mungkin sudah built-in atau tidak tersedia pada paket PHP aktif
+      }
+    }
+    const afterIni = fs.readFileSync(phpIniPath, 'utf8');
+    if (afterIni !== beforeIni) {
+      await this.reloadOrRestartService('php');
+    }
+
+    const settings = this.getSettings();
+    const mysqlPort =
+      opts?.engine === 'mysql' && opts.dbPort
+        ? opts.dbPort
+        : (this.running.get('mysql')?.port ?? settings.customPorts.mysql ?? 3306);
+    const mariadbPort =
+      opts?.engine === 'mariadb' && opts.dbPort
+        ? opts.dbPort
+        : (this.running.get('mariadb')?.port ?? settings.customPorts.mariadb ?? 3306);
+    ensurePhpMyAdminConfig(pmaDir, {
+      mysqlPort,
+      mariadbPort,
+      forceSyncPorts: true,
+    });
+
+    const serverType: 'nginx' | 'apache' = nginxHandle ? 'nginx' : 'apache';
+    const httpPort = (nginxHandle ?? apacheHandle)!.port ?? 80;
+    const existingSite = this.listSites().find((s) => s.domain === 'phpmyadmin.test');
+
+    await this.saveSite({
+      id: existingSite?.id,
+      domain: 'phpmyadmin.test',
+      documentRoot: pmaDir,
+      serverType,
+      targetType: 'php',
+      httpPort,
+      useHostsFile: true,
+      sslEnabled: existingSite?.sslEnabled ?? false,
+    });
+
+    const proto = existingSite?.sslEnabled ? 'https' : 'http';
+    const portPart = !existingSite?.sslEnabled && httpPort !== 80 ? `:${httpPort}` : '';
+    return {
+      ok: true,
+      url: `${proto}://phpmyadmin.test${portPart}`,
+      serverType,
+      port: httpPort,
+      pmaDir,
+      downloaded,
+    };
   }
 }

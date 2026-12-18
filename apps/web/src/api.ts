@@ -742,6 +742,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  openPhpMyAdmin: (payload?: { engine?: 'mysql' | 'mariadb'; dbPort?: number }) =>
+    request<EnvPhpMyAdminOpenResult>('/api/env/db/phpmyadmin/open', {
+      method: 'POST',
+      body: JSON.stringify(payload ?? {}),
+    }),
 };
 
 export type EnvStackModuleId =
@@ -754,8 +760,7 @@ export type EnvStackModuleId =
   | 'php'
   | 'composer'
   | 'nginx'
-  | 'apache'
-  | 'phpmyadmin';
+  | 'apache';
 
 export type EnvPortPriorityPolicy = 'confirm_takeover' | 'auto_takeover' | 'auto_shift';
 
@@ -881,6 +886,15 @@ export interface EnvDbMigrationResult {
   migratedDatabases: string[];
   skippedDatabases: string[];
   message: string;
+}
+
+export interface EnvPhpMyAdminOpenResult {
+  ok: boolean;
+  url: string;
+  serverType: 'nginx' | 'apache';
+  port: number;
+  pmaDir: string;
+  downloaded: boolean;
 }
 
 export interface EnvManifestModule {

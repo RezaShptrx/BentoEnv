@@ -9,7 +9,6 @@ import {
   ensurePhpMyAdminConfig,
   listPhpExtensionsForDir,
   parsePhpExtensions,
-  resolveModuleConfigTarget,
   setPhpExtensionEnabled,
   togglePhpExtensionInDir,
   writeModuleConfig,
@@ -414,11 +413,10 @@ describe('process telemetry, graceful reload & backup pruning', () => {
     expect(runRes.skippedReason).toMatch(/tidak ada service database/i);
   });
 
-  it('includes phpmyadmin in catalog and manages config.inc.php port sync safely', () => {
-    expect(DEFAULT_MANIFEST_MODULES.some((m) => m.id === 'phpmyadmin')).toBe(true);
+  it('keeps phpmyadmin out of module catalog and enforces PHP + Nginx/Apache for phpmyadmin.test', async () => {
+    expect(DEFAULT_MANIFEST_MODULES.some((m) => (m.id as string) === 'phpmyadmin')).toBe(false);
 
     const pmaDir = makeTempDir();
-    const paths = new BentoPaths(makeTempDir());
     const confPath = ensurePhpMyAdminConfig(pmaDir, { mysqlPort: 3307, mariadbPort: 3308 });
     const raw1 = fs.readFileSync(confPath, 'utf8');
     expect(raw1).toContain("$cfg['Servers'][$i]['port'] = '3307'");
@@ -428,19 +426,9 @@ describe('process telemetry, graceful reload & backup pruning', () => {
     ensurePhpMyAdminConfig(pmaDir, { mysqlPort: 3310, forceSyncPorts: true });
     expect(fs.readFileSync(confPath, 'utf8')).toContain("$cfg['Servers'][$i]['port'] = '3310'");
 
-    const target = resolveModuleConfigTarget({
-      moduleId: 'phpmyadmin',
-      paths,
-      activeRecord: {
-        moduleId: 'phpmyadmin',
-        version: '5.2.3',
-        majorMinor: '5.2',
-        installDir: pmaDir,
-        executablePath: path.join(pmaDir, 'index.php'),
-        installedAt: '2026-12-14T00:00:00Z',
-      },
-    });
-    expect(target.editable).toBe(true);
-    expect(path.basename(target.filePath)).toBe('config.inc.php');
+    const mgr = new BentoEnvManager(makeTempDir(), { skipSystemScan: true });
+    await expect(mgr.openPhpMyAdminForDb({ engine: 'mysql', dbPort: 3306 })).rejects.toThrow(
+      /Nyalakan PHP \(FastCGI\) dan web server Nginx atau Apache/i,
+    );
   });
 });

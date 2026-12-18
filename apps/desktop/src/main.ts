@@ -231,31 +231,7 @@ async function runUpdateCheck(options: { silent?: boolean } = {}): Promise<Deskt
 }
 
 function buildTrayMenu(startUrl: string): Electron.Menu {
-  const updateMenuItem: Electron.MenuItemConstructorOptions =
-    latestUpdateInfo?.status === 'update-available' && latestUpdateInfo.latestVersion
-      ? {
-          label: `Update Tersedia (v${latestUpdateInfo.latestVersion})`,
-          click: () => {
-            if (mainWindow) {
-              mainWindow.show();
-              mainWindow.focus();
-              mainWindow.webContents.send('bento:update-status', latestUpdateInfo);
-            }
-          },
-        }
-      : {
-          label: 'Cek Update Aplikasi',
-          click: () => {
-            void runUpdateCheck({ silent: false }).then(() => {
-              if (mainWindow) {
-                mainWindow.show();
-                mainWindow.focus();
-              }
-            });
-          },
-        };
-
-  return Menu.buildFromTemplate([
+  const items: Electron.MenuItemConstructorOptions[] = [
     {
       label: 'Buka Environment Manager',
       click: () => {
@@ -271,7 +247,25 @@ function buildTrayMenu(startUrl: string): Electron.Menu {
         void shell.openExternal(startUrl);
       },
     },
-    updateMenuItem,
+  ];
+
+  if (latestUpdateInfo?.status === 'update-available' && latestUpdateInfo.latestVersion) {
+    items.push({
+      label: `Update Tersedia (v${latestUpdateInfo.latestVersion})`,
+      click: () => {
+        if (mainWindow) {
+          mainWindow.show();
+          mainWindow.focus();
+          mainWindow.webContents.send('bento:update-status', {
+            ...latestUpdateInfo,
+            isStartupCheck: true,
+          });
+        }
+      },
+    });
+  }
+
+  items.push(
     {
       label: 'Hentikan Semua Service',
       click: () => {
@@ -289,7 +283,9 @@ function buildTrayMenu(startUrl: string): Electron.Menu {
         });
       },
     },
-  ]);
+  );
+
+  return Menu.buildFromTemplate(items);
 }
 
 function refreshTrayMenu(): void {
@@ -411,8 +407,6 @@ function registerIpcHandlers(): void {
     }
     return false;
   });
-
-  ipcMain.handle('bento:check-for-updates', () => runUpdateCheck({ silent: false }));
 
   ipcMain.handle('bento:get-update-status', () => latestUpdateInfo);
 

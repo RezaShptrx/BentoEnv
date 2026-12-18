@@ -30,7 +30,6 @@ import { EnvSettingsPanel } from './env/EnvSettingsPanel.js';
 import { EnvSidebar } from './env/EnvSidebar.js';
 import { EnvSitesPanel } from './env/EnvSitesPanel.js';
 import {
-  formatBytes,
   openUrlSafely,
   type DesktopDownloadUpdateInfo,
   type DesktopUpdateInfo,
@@ -77,14 +76,13 @@ export function EnvironmentManager({
   // Desktop app update state
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [appUpdate, setAppUpdate] = useState<DesktopUpdateInfo | null>(null);
-  const [checkingAppUpdate, setCheckingAppUpdate] = useState(false);
   const [downloadingAppUpdate, setDownloadingAppUpdate] = useState(false);
   const [appDownloadPct, setAppDownloadPct] = useState(0);
   const [downloadedInstaller, setDownloadedInstaller] = useState<DesktopDownloadUpdateInfo | null>(
     null,
   );
-  const [appUpdateDismissed, setAppUpdateDismissed] = useState(false);
   const [startupPopupOpen, setStartupPopupOpen] = useState(false);
+  const [openingPhpMyAdmin, setOpeningPhpMyAdmin] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const startupPopupShownRef = useRef(false);
 
@@ -140,7 +138,6 @@ export function EnvironmentManager({
     const unsubStatus = bridge.onUpdateStatus?.((info) => {
       setAppUpdate(info);
       if (info.status === 'update-available') {
-        setAppUpdateDismissed(false);
         if (!startupPopupShownRef.current || info.isStartupCheck) {
           startupPopupShownRef.current = true;
           setStartupPopupOpen(true);
@@ -215,26 +212,6 @@ export function EnvironmentManager({
     const svc = statusData?.services.find((s) => s.moduleId === moduleId);
     setSection(moduleId);
     setModuleTab(svc && svc.installedVersions.length > 0 ? 'service' : 'versions');
-  };
-
-  const handleCheckAppUpdate = async () => {
-    if (!window.bentoDesktop?.checkForUpdates) return;
-    setCheckingAppUpdate(true);
-    setError(null);
-    try {
-      const info = await window.bentoDesktop.checkForUpdates();
-      setAppUpdate(info);
-      setAppUpdateDismissed(false);
-      if (info.status === 'up-to-date') {
-        setNotice(`BentoEnv sudah versi terbaru (v${info.currentVersion}).`);
-      } else if (info.status === 'error') {
-        setError(info.error ?? 'Gagal memeriksa update aplikasi.');
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memeriksa update aplikasi.');
-    } finally {
-      setCheckingAppUpdate(false);
-    }
   };
 
   const handleDownloadAppUpdate = async () => {
@@ -381,36 +358,26 @@ export function EnvironmentManager({
     }
   };
 
-  const handleOpenPhpMyAdmin = async () => {
-    const pmaSvc = statusData?.services.find((s) => s.moduleId === 'phpmyadmin');
-    if (!pmaSvc || pmaSvc.installedVersions.length === 0) {
-      setSection('phpmyadmin');
-      setModuleTab('versions');
-      setNotice('Pasang phpMyAdmin (dan PHP) terlebih dahulu agar dapat membuka phpMyAdmin klasik.');
-      return;
-    }
-    if (pmaSvc.running && pmaSvc.port) {
-      openUrlSafely(`http://127.0.0.1:${pmaSvc.port}`);
-      return;
-    }
-    setBusyModule('phpmyadmin');
+  const handleOpenPhpMyAdmin = async (engine: 'mysql' | 'mariadb', dbPort?: number | null) => {
+    setOpeningPhpMyAdmin(true);
     setError(null);
+    setNotice(null);
     try {
-      const res = await api.startEnvService('phpmyadmin');
-      if (res.requiresResolution && res.conflict) {
-        setConflictModal({ moduleId: 'phpmyadmin', conflict: res.conflict });
-        return;
-      }
+      const res = await api.openPhpMyAdmin({
+        engine,
+        dbPort: dbPort ?? undefined,
+      });
       await loadAll(false);
-      const port = res.status?.port ?? pmaSvc.defaultPort ?? 8090;
-      openUrlSafely(`http://127.0.0.1:${port}`);
-      setNotice(`phpMyAdmin dijalankan dan dibuka di http://127.0.0.1:${port}`);
+      openUrlSafely(res.url);
+      setNotice(
+        `phpMyAdmin disiapkan via ${res.serverType.toUpperCase()} (${res.url}).${res.downloaded ? ' Paket phpMyAdmin baru saja diunduh.' : ''}`,
+      );
     } catch (err) {
       setError(
-        err instanceof ApiError && err.friendly ? err.friendly : 'Gagal menjalankan phpMyAdmin.',
+        err instanceof ApiError && err.friendly ? err.friendly : 'Gagal membuka phpMyAdmin.',
       );
     } finally {
-      setBusyModule(null);
+      setOpeningPhpMyAdmin(false);
     }
   };
 
@@ -488,14 +455,12 @@ export function EnvironmentManager({
         services={services}
         sitesCount={statusData?.sites.length ?? 0}
         appVersion={appVersion}
-        checkingAppUpdate={checkingAppUpdate}
         theme={theme}
         onToggleTheme={onToggleTheme}
         onSelectSection={setSection}
         onSelectModule={handleSelectModule}
         onOpenDbClient={() => openUrlSafely(`${window.location.origin}/`)}
         onBack={onBack}
-        onCheckAppUpdate={() => void handleCheckAppUpdate()}
         onStopAll={() => void api.stopAllEnvServices().then(() => loadAll(false))}
         onOpenCommandPalette={() => setPaletteOpen(true)}
       />
@@ -520,83 +485,6 @@ export function EnvironmentManager({
             </div>
           )}
 
-          {appUpdate?.status === 'update-available' && !appUpdateDismissed && (
-            <div className="rounded-md border border-[#38BDF8]/50 bg-[#38BDF8]/10 px-4 py-3 text-xs text-[var(--color-foreground)]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="space-y-0.5">
-                  <p className="font-semibold">
-                    Update BentoEnv v{appUpdate.latestVersion} tersedia (terpasang v
-                    {appUpdate.currentVersion})
-                  </p>
-                  {downloadedInstaller?.ok && downloadedInstaller.filePath ? (
-                    <p className="text-[11px] text-[var(--color-muted-foreground)]">
-                      Siap dipasang:{' '}
-                      <span className="font-mono">{downloadedInstaller.fileName}</span> (
-                      {downloadedInstaller.sha256Verified
-                        ? 'SHA-256 terverifikasi'
-                        : 'Ukuran terverifikasi'}
-                      )
-                    </p>
-                  ) : downloadingAppUpdate ? (
-                    <p className="text-[11px] text-[var(--color-muted-foreground)]">
-                      Mengunduh installer dari GitHub Releases... {appDownloadPct}%
-                    </p>
-                  ) : (
-                    <p className="text-[11px] text-[var(--color-muted-foreground)]">
-                      {appUpdate.recommendedAsset
-                        ? `${appUpdate.recommendedAsset.name} (${formatBytes(appUpdate.recommendedAsset.size)})`
-                        : 'Buka halaman GitHub Releases untuk mengunduh versi terbaru.'}
-                    </p>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {downloadedInstaller?.ok && downloadedInstaller.filePath ? (
-                    <button
-                      type="button"
-                      onClick={() => void handleInstallAppUpdate()}
-                      className="rounded bg-[var(--color-accent)] px-3 py-1.5 font-semibold text-[var(--color-on-accent)] hover:opacity-90"
-                    >
-                      Hentikan Service &amp; Jalankan Installer
-                    </button>
-                  ) : (
-                    appUpdate.recommendedAsset && (
-                      <button
-                        type="button"
-                        disabled={downloadingAppUpdate}
-                        onClick={() => void handleDownloadAppUpdate()}
-                        className="rounded bg-[var(--color-accent)] px-3 py-1.5 font-semibold text-[var(--color-on-accent)] hover:opacity-90 disabled:opacity-50"
-                      >
-                        {downloadingAppUpdate ? `Mengunduh ${appDownloadPct}%` : 'Unduh Update'}
-                      </button>
-                    )
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => openUrlSafely(appUpdate.releaseUrl)}
-                    className="rounded border border-[var(--color-input-border)] bg-[var(--color-background)] px-2.5 py-1.5 font-medium hover:bg-[var(--color-muted)]"
-                  >
-                    Lihat Rilis
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAppUpdateDismissed(true)}
-                    className="px-1.5 py-1 text-[var(--color-muted-foreground)] underline hover:text-[var(--color-foreground)]"
-                  >
-                    Tutup
-                  </button>
-                </div>
-              </div>
-              {downloadingAppUpdate && (
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded bg-[var(--color-muted)]">
-                  <div
-                    className="h-full bg-[#38BDF8] transition-all"
-                    style={{ width: `${appDownloadPct}%` }}
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
           {loading ? (
             <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-10 text-center text-sm text-[var(--color-muted-foreground)]">
               Memuat katalog versi dan memeriksa layanan lokal...
@@ -617,7 +505,8 @@ export function EnvironmentManager({
               onStop={(id) => void handleStop(id)}
               onReloadService={handleReloadService}
               onConnectDb={(id) => void handleConnectDb(id)}
-              onOpenPhpMyAdmin={() => void handleOpenPhpMyAdmin()}
+              onOpenPhpMyAdmin={(eng, p) => void handleOpenPhpMyAdmin(eng, p)}
+              openingPhpMyAdmin={openingPhpMyAdmin}
               onInstallVersion={(id, ver) => void handleInstallVersion(id, ver)}
               onRefreshCatalog={() => {
                 setRefreshingCatalog(true);
@@ -701,11 +590,10 @@ export function EnvironmentManager({
         updateInfo={appUpdate}
         downloading={downloadingAppUpdate}
         downloadPct={appDownloadPct}
+        downloadedInstaller={downloadedInstaller}
         onClose={() => setStartupPopupOpen(false)}
-        onDownload={() => {
-          setStartupPopupOpen(false);
-          void handleDownloadAppUpdate();
-        }}
+        onDownload={() => void handleDownloadAppUpdate()}
+        onInstall={() => void handleInstallAppUpdate()}
       />
 
       <CommandPaletteModal

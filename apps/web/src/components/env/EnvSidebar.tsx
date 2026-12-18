@@ -1,6 +1,5 @@
 import {
   ArrowLeft,
-  Download,
   ExternalLink,
   Globe,
   Layers,
@@ -21,14 +20,12 @@ interface EnvSidebarProps {
   services: EnvServiceStatusInfo[];
   sitesCount: number;
   appVersion: string | null;
-  checkingAppUpdate: boolean;
   theme?: 'dark' | 'light';
   onToggleTheme?: () => void;
   onSelectSection: (section: SidebarSection) => void;
   onSelectModule: (moduleId: EnvStackModuleId) => void;
   onOpenDbClient: () => void;
   onBack?: () => void;
-  onCheckAppUpdate: () => void;
   onStopAll: () => void;
   onOpenCommandPalette?: () => void;
 }
@@ -48,14 +45,12 @@ export function EnvSidebar({
   services,
   sitesCount,
   appVersion,
-  checkingAppUpdate,
   theme,
   onToggleTheme,
   onSelectSection,
   onSelectModule,
   onOpenDbClient,
   onBack,
-  onCheckAppUpdate,
   onStopAll,
   onOpenCommandPalette,
 }: EnvSidebarProps) {
@@ -273,19 +268,10 @@ export function EnvSidebar({
           Hentikan Semua ({runningCount})
         </button>
 
-        {window.bentoDesktop?.checkForUpdates && (
-          <button
-            type="button"
-            disabled={checkingAppUpdate}
-            onClick={onCheckAppUpdate}
-            className="flex min-h-[32px] w-full items-center justify-between rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 text-[11px] text-[var(--color-muted-foreground)] hover:border-[var(--color-input-border)] hover:text-[var(--color-foreground)] disabled:opacity-50"
-          >
-            <span className="font-mono">{appVersion ? `v${appVersion}` : 'Desktop'}</span>
-            <span className="inline-flex items-center gap-1 font-medium">
-              <Download className={`h-3 w-3 ${checkingAppUpdate ? 'animate-pulse' : ''}`} />
-              {checkingAppUpdate ? 'Memeriksa...' : 'Cek Update'}
-            </span>
-          </button>
+        {appVersion && (
+          <p className="text-center font-mono text-[10px] text-[var(--color-muted-foreground)]">
+            BentoEnv Desktop v{appVersion}
+          </p>
         )}
       </div>
     </div>

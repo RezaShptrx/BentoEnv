@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-18
+
+### Changed & Optimized
+- **FlyEnv-Style phpMyAdmin Integration inside MySQL & MariaDB**:
+  - Removed `phpMyAdmin` from the top-level module sidebar & overview list; integrated it cleanly inside MySQL and MariaDB via **Buka di phpMyAdmin**.
+  - On click, BentoEnv enforces active **PHP (FastCGI)** + **Nginx or Apache**, auto-downloads official verified phpMyAdmin into `~/.bentoenv/tools/phpmyadmin` if absent, enables required PHP extensions (`mysqli`, `mbstring`, `openssl`, `pdo_mysql`), configures `phpmyadmin.test` virtual host + Windows `hosts`, reloads the web server, and opens `http://phpmyadmin.test`.
+- **Streamlined Startup-Only App Update Notification**:
+  - Removed manual **Cek Update** buttons from `EnvSidebar` and the system tray menu, along with the redundant inline update banner.
+  - Updates are checked silently on startup and presented directly through `EnvStartupUpdateModal` (with release link, download & installer actions) and a Windows tray notification balloon.
+
 ## [0.3.1] - 2026-12-14
 
 ### Added

@@ -42,7 +42,8 @@ interface EnvModuleDetailPanelProps {
   onStop: (moduleId: EnvStackModuleId) => void;
   onReloadService: (moduleId: EnvStackModuleId) => Promise<void>;
   onConnectDb: (moduleId: EnvStackModuleId) => void;
-  onOpenPhpMyAdmin?: () => void;
+  onOpenPhpMyAdmin?: (engine: 'mysql' | 'mariadb', port?: number | null) => void;
+  openingPhpMyAdmin?: boolean;
   onInstallVersion: (moduleId: EnvStackModuleId, version: string) => void;
   onRefreshCatalog: () => void;
   onReloadLogs: (moduleId: EnvStackModuleId) => void;
@@ -69,6 +70,7 @@ export function EnvModuleDetailPanel({
   onReloadService,
   onConnectDb,
   onOpenPhpMyAdmin,
+  openingPhpMyAdmin,
   onInstallVersion,
   onRefreshCatalog,
   onReloadLogs,
@@ -197,24 +199,16 @@ export function EnvModuleDetailPanel({
             onOpenPhpMyAdmin && (
               <button
                 type="button"
-                onClick={onOpenPhpMyAdmin}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-input-border)] px-3 text-xs font-medium hover:border-[var(--color-accent)] hover:bg-[var(--color-muted)]"
+                disabled={openingPhpMyAdmin}
+                onClick={() =>
+                  onOpenPhpMyAdmin(service.moduleId as 'mysql' | 'mariadb', service.port)
+                }
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-input-border)] px-3 text-xs font-medium hover:border-[var(--color-accent)] hover:bg-[var(--color-muted)] disabled:opacity-50"
               >
                 <ExternalLink className="h-3.5 w-3.5 text-[#38BDF8]" />
-                Buka di phpMyAdmin
+                {openingPhpMyAdmin ? 'Menyiapkan phpMyAdmin...' : 'Buka di phpMyAdmin'}
               </button>
             )}
-
-          {service.moduleId === 'phpmyadmin' && service.running && service.port && (
-            <button
-              type="button"
-              onClick={() => openUrlSafely(`http://127.0.0.1:${service.port}`)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-accent)] px-3 text-xs font-semibold text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Buka phpMyAdmin (:{service.port})
-            </button>
-          )}
 
           {service.moduleId === 'mailpit' && service.running && (
             <button
