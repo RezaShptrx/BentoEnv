@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-20T11:21:06.066Z",
+  "updatedAt": "2026-12-20T16:29:09.517Z",
   "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 10 module BentoEnv.",
   "modules": [
     {
@@ -923,14 +923,6 @@
           "platform": "win-x64",
           "downloadUrl": "https://windows.php.net/downloads/releases/php-8.1.34-nts-Win32-vs16-x64.zip",
           "sha256": "9cfe246cb144076c16f5913a3ef88a474c3dd7e60f0f0c8bb95faf68674016cc",
-          "archiveType": "zip"
-        },
-        {
-          "version": "8.1.33",
-          "majorMinor": "8.1",
-          "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.1.33-nts-Win32-vs16-x64.zip",
-          "sizeBytes": 30777871,
           "archiveType": "zip"
         },
         {
