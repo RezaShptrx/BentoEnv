@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-25T12:48:10.410Z",
+  "updatedAt": "2026-12-25T22:17:08.920Z",
   "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 10 module BentoEnv.",
   "modules": [
     {
@@ -172,6 +172,14 @@
           "sizeBytes": 248009349,
           "archiveType": "zip",
           "isLts": false
+        },
+        {
+          "version": "5.7.44",
+          "majorMinor": "5.7",
+          "platform": "win-x64",
+          "downloadUrl": "https://dev.mysql.com/get/mysql-5.7.44-winx64.zip",
+          "md5": "7452012c6c03c05ccda60b0c01626204",
+          "archiveType": "zip"
         }
       ]
     },
@@ -353,6 +361,31 @@
       ],
       "versions": [
         {
+          "version": "19.0-4",
+          "majorMinor": "19.0",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-19.0-4-windows-x64-binaries.zip",
+          "sha256": "f46b3a4e94a932a3627e0ebc88935a13ed61cee9f6c476b6860635a76eb37e80",
+          "archiveType": "zip",
+          "isLts": false
+        },
+        {
+          "version": "19.0-3",
+          "majorMinor": "19.0",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-19.0-3-windows-x64-binaries.zip",
+          "sha256": "07acccb9605c7a2debb32b3e4067334a8b5d34247f1e0028da29c20cb3c0fa42",
+          "archiveType": "zip"
+        },
+        {
+          "version": "19.0-2",
+          "majorMinor": "19.0",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-19.0-2-windows-x64-binaries.zip",
+          "sha256": "a8f9cf38f72c403f31bf3ef9db0c441924fae0cada0d61850afa590d5eca55a1",
+          "archiveType": "zip"
+        },
+        {
           "version": "19.0-1",
           "majorMinor": "19.0",
           "platform": "win-x64",
@@ -377,6 +410,23 @@
           "archiveType": "zip"
         },
         {
+          "version": "17.12",
+          "majorMinor": "17.12",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-17.12-1-windows-x64-binaries.zip",
+          "sha256": "a2cd8a774389347b70be7748ac4a37ef43cb6ee539c5fc3e85ae264b15e4a04c",
+          "archiveType": "zip",
+          "isLts": true
+        },
+        {
+          "version": "16.16",
+          "majorMinor": "16.16",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-16.16-1-windows-x64-binaries.zip",
+          "sha256": "5c0d06f3d26a929ecb36dd931409f1e51a4181355794a259b90aae8bffc57a9f",
+          "archiveType": "zip"
+        },
+        {
           "version": "15.20",
           "majorMinor": "15.20",
           "platform": "win-x64",
@@ -390,6 +440,22 @@
           "platform": "win-x64",
           "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-14.25-1-windows-x64-binaries.zip",
           "sha256": "f48930bc4de670c8b75be546a1dafd9062ef54807bb81731c75d41acdbdb936d",
+          "archiveType": "zip"
+        },
+        {
+          "version": "13.23",
+          "majorMinor": "13.23",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-13.23-1-windows-x64-binaries.zip",
+          "sha256": "b669f3e67ae20ea25d79b708e63e9237140775daceff092fc58a73206f63c3a7",
+          "archiveType": "zip"
+        },
+        {
+          "version": "12.22",
+          "majorMinor": "12.22",
+          "platform": "win-x64",
+          "downloadUrl": "https://get.enterprisedb.com/postgresql/postgresql-12.22-1-windows-x64-binaries.zip",
+          "sha256": "591baffd8b93e0b1db34bf5a037fab2056d7dd497653b35f24a78f5bc435a5c7",
           "archiveType": "zip"
         }
       ]
@@ -956,9 +1022,8 @@
           "majorMinor": "1.31",
           "platform": "win-x64",
           "downloadUrl": "https://nginx.org/download/nginx-1.31.11.zip",
-          "sizeBytes": 2798452,
-          "archiveType": "zip",
-          "isLts": false
+          "sha256": "1913c83d49159b2624106da6337095d34d835056ce585b91dd3aa76178f16538",
+          "archiveType": "zip"
         },
         {
           "version": "1.31.10",
