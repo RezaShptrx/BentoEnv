@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T13:21:01.944Z",
+  "updatedAt": "2026-12-30T23:03:55.124Z",
   "sourceNote": "Disinkronkan otomatis dari rilis resmi & arsip vendor untuk semua 10 module BentoEnv.",
   "modules": [
     {
@@ -16,16 +16,6 @@
       ],
       "versions": [
         {
-          "version": "26.10.0.1",
-          "majorMinor": "26.10",
-          "platform": "win-x64",
-          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-26.10/mysql-26.10.0.1-winx64.zip",
-          "md5": "06a466692c2472bf5d59c943f19f0c61",
-          "sizeBytes": 384547931,
-          "archiveType": "zip",
-          "isLts": false
-        },
-        {
           "version": "26.10.0",
           "majorMinor": "26.10",
           "platform": "win-x64",
@@ -39,20 +29,9 @@
           "majorMinor": "26.7",
           "platform": "win-x64",
           "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-26.7/mysql-26.7.0-winx64.zip",
-          "md5": "225a7586d6a24c308b78d726a70841c6",
           "sizeBytes": 346094875,
           "archiveType": "zip",
           "isLts": false
-        },
-        {
-          "version": "9.7.4.1",
-          "majorMinor": "9.7",
-          "platform": "win-x64",
-          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-9.7/mysql-9.7.4.1-winx64.zip",
-          "md5": "a00c88c6c714867dcfaa2733d1ef2c5d",
-          "sizeBytes": 344069278,
-          "archiveType": "zip",
-          "isLts": true
         },
         {
           "version": "9.7.4",
@@ -127,16 +106,6 @@
           "isLts": false
         },
         {
-          "version": "8.4.13.1",
-          "majorMinor": "8.4",
-          "platform": "win-x64",
-          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13.1-winx64.zip",
-          "md5": "d05e97a33b1bb0f49d88f09447bc3f9c",
-          "sizeBytes": 281355352,
-          "archiveType": "zip",
-          "isLts": true
-        },
-        {
           "version": "8.4.13",
           "majorMinor": "8.4",
           "platform": "win-x64",
@@ -162,16 +131,6 @@
           "sizeBytes": 280672277,
           "archiveType": "zip",
           "isLts": true
-        },
-        {
-          "version": "8.0.46",
-          "majorMinor": "8.0",
-          "platform": "win-x64",
-          "downloadUrl": "https://cdn.mysql.com/Downloads/MySQL-8.0/mysql-8.0.46-winx64.zip",
-          "md5": "003f527d5df61b663ff191038cd676bd",
-          "sizeBytes": 248009349,
-          "archiveType": "zip",
-          "isLts": false
         },
         {
           "version": "5.7.44",
@@ -857,8 +816,8 @@
           "version": "8.5.14",
           "majorMinor": "8.5",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.5.14-nts-Win32-vs17-x64.zip",
-          "sha256": "4cebe0d74f4945e2713062466d5d7cd32c50868ea38bc5606fe95360d582d8ae",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.5.14-nts-Win32-vs17-x64.zip",
+          "sizeBytes": 36383135,
           "archiveType": "zip"
         },
         {
@@ -873,8 +832,8 @@
           "version": "8.4.29",
           "majorMinor": "8.4",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.4.29-nts-Win32-vs17-x64.zip",
-          "sha256": "ed349675f2a8d34dd19867285465ee594e24157c4969c1fe7538366892f0eaa6",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.4.29-nts-Win32-vs17-x64.zip",
+          "sizeBytes": 35367230,
           "archiveType": "zip"
         },
         {
@@ -889,8 +848,8 @@
           "version": "8.3.38",
           "majorMinor": "8.3",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.3.38-nts-Win32-vs16-x64.zip",
-          "sha256": "609140c75d5a7af995ab350be3f5a0013940b9c36bfb5d7396ce11c94a50ca03",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.3.38-nts-Win32-vs16-x64.zip",
+          "sizeBytes": 34232877,
           "archiveType": "zip"
         },
         {
@@ -905,8 +864,8 @@
           "version": "8.2.37",
           "majorMinor": "8.2",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.2.37-nts-Win32-vs16-x64.zip",
-          "sha256": "bd1a97d7330c7d4561a20cd632b8b52241570d63e191015451549062f724d4e7",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.2.37-nts-Win32-vs16-x64.zip",
+          "sizeBytes": 33835100,
           "archiveType": "zip"
         },
         {
@@ -921,8 +880,8 @@
           "version": "8.1.34",
           "majorMinor": "8.1",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.1.34-nts-Win32-vs16-x64.zip",
-          "sha256": "9cfe246cb144076c16f5913a3ef88a474c3dd7e60f0f0c8bb95faf68674016cc",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.1.34-nts-Win32-vs16-x64.zip",
+          "sizeBytes": 30822368,
           "archiveType": "zip"
         },
         {
@@ -937,8 +896,8 @@
           "version": "8.0.30",
           "majorMinor": "8.0",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/php-8.0.30-nts-Win32-vs16-x64.zip",
-          "sha256": "dfb70498ffa2c617f2f655a155564697e3c9cca41709938fd1a5997d1d5b0785",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-8.0.30-nts-Win32-vs16-x64.zip",
+          "sizeBytes": 26766957,
           "archiveType": "zip"
         },
         {
@@ -953,8 +912,8 @@
           "version": "7.4.33",
           "majorMinor": "7.4",
           "platform": "win-x64",
-          "downloadUrl": "https://windows.php.net/downloads/releases/php-7.4.33-nts-Win32-vc15-x64.zip",
-          "sha256": "14ae3250d4447c8ccfc4c45a70d90adfbcd61e728d85f0be56a7ddf8f9c8aace",
+          "downloadUrl": "https://windows.php.net/downloads/releases/archives/php-7.4.33-nts-Win32-vc15-x64.zip",
+          "sizeBytes": 26132214,
           "archiveType": "zip"
         },
         {
